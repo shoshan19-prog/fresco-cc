@@ -837,7 +837,7 @@ const SURFACE=(matchMedia&&matchMedia('(pointer:coarse)').matches)||/Android|iPh
 /* Which panel is talking. An installed app kept alive keeps running the code
    it loaded days ago; every request now says which build it is, so "the fix
    is live" and "the phone runs the fix" stop being the same claim (2.9). */
-const LIA_BUILD='2026-11-11.2';
+const LIA_BUILD='2026-12-01.1';
 async function post(url,body,tries){
  tries=tries||2;
  /* The surface travels in the BODY, never as a custom header — and this is not
@@ -907,19 +907,25 @@ function boot(st){document.getElementById('login').style.display='none';document
  bootPanelRoute();
  bootConvRoute();
  loadSinceLastHere().catch(()=>{});
- if(!window._liaPoll){window._liaPoll=setInterval(()=>{if(CODE)load().catch(()=>{});},8000);}
+ if(!window._liaPoll){window._liaPoll=setInterval(()=>{if(CODE&&!document.hidden)load().catch(()=>{});},8000);}
  /* The rails run on their own, slower beat: the queue rides the 8s state poll
     that already existed, and the three read-only calls behind TODAY refresh
     once a minute instead of riding it. The state strip rides the same slow
     beat — cross-device state changes (a WORK finished on the computer, an
     alert acknowledged there) do not need 8s freshness to feel live. */
- if(!window._liaRails){window._liaRails=setInterval(()=>{tickClock();loadRails().catch(()=>{});loadOrgMobile().catch(()=>{});},60000);}
- if(!window._liaState){window._liaState=setInterval(()=>{loadSinceLastHere().catch(()=>{});},60000);}
+ if(!window._liaRails){window._liaRails=setInterval(()=>{tickClock();if(document.hidden)return;loadRails().catch(()=>{});loadOrgMobile().catch(()=>{});},60000);}
+ if(!window._liaState){window._liaState=setInterval(()=>{if(document.hidden)return;loadSinceLastHere().catch(()=>{});},60000);}
+ /* A SCREEN NOBODY IS LOOKING AT ASKS NOTHING (David, 1.12). Measured: 4,000–17,000 requests a day reached the system from
+    open tabs, and on 27.11 Priority's monthly API transactions ran out. Every beat above and below skips a hidden tab; the
+    moment the tab is shown again it catches up once. */
+ if(!window._liaVisible){window._liaVisible=1;document.addEventListener('visibilitychange',()=>{if(document.hidden||!CODE)return;
+  load().catch(()=>{});loadRails().catch(()=>{});loadSinceLastHere().catch(()=>{});chatSync().catch(()=>{});
+  if(typeof loadNotifications==='function')loadNotifications().catch(()=>{});});}
  /* Canonical conversation: adopt on boot (with one-time migration of local
     history), then keep in step — after each send (queueChatTurn), on focus,
     and on a one-minute beat. */
  initChatContinuity();
- if(!window._liaChat){window._liaChat=setInterval(()=>{if(CODE){chatSync().catch(()=>{});
+ if(!window._liaChat){window._liaChat=setInterval(()=>{if(CODE&&!document.hidden){chatSync().catch(()=>{});
   if(!(CHAT.diag&&CHAT.diag.uploaded_ok))uploadChatForensic();}},60000);}
  if(!window._liaChatFocus){window._liaChatFocus=1;
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CODE){chatSync().catch(()=>{});
@@ -1949,7 +1955,7 @@ function initNotifications(){
  loadNotifications().catch(function(){});
  openTaskFromUrl();
  if(!window._liaNotifPoll){
-  window._liaNotifPoll=setInterval(function(){if(CODE)loadNotifications().catch(function(){});},20000);}}
+  window._liaNotifPoll=setInterval(function(){if(CODE&&!document.hidden)loadNotifications().catch(function(){});},20000);}}
 /* One way to put words in the composer and send them. Everything that acts on
    David's behalf goes through here, so a rename like send()→sendPrimary() can
    never leave a button silently throwing. */
@@ -2591,6 +2597,10 @@ function salesKpiText(r){
  const amt=r.sums&&(r.sums.QPRICE!=null?r.sums.QPRICE:r.sums.TOTPRICE);
  return (amt!=null?money(amt)+' (לפני מע"מ) · ':'')+r.headline_count+' חשבוניות';
 }
+function kpiRefresh(){
+ if(RAILS.refreshing)return;RAILS.refreshing=true;renderKpis();
+ cap('fresco_snapshot',{refresh:true}).catch(()=>null).then(()=>loadRails()).catch(()=>{}).then(()=>{RAILS.refreshing=false;renderKpis();});
+}
 function renderKpis(){
  const el=document.getElementById('kpis');if(!el)return;
  /* the organizer's department KPIs ride along by key (tower) — the cash and receivables cards read them, never recompute */
@@ -2604,7 +2614,9 @@ function renderKpis(){
  const openKey=(all.find(c=>isKpiOpen(c.key))||{}).key||null;
  let html='<div class="kpiTile wide" data-lia-change="14748603" role="button" tabindex="0" onclick="askLia(\'קחי אחריות על הבעיות הפתוחות: הגדירי את השלב הראשון, קבלי החלטות פשוטות שבסמכותך בלי להחזיר אליי את הגלגל, ובסיום אמתִי מול המטרה המקורית והודיעי לדוד.\')"><div class="lbl">סמכות ביצוע</div><div class="v">LIA מטפלת</div><div class="k">הגדירי את השלב הראשון וקחי החלטות פשוטות בסמכותך</div></div>';
  const ref=[m.ref,k.month&&k.month.as_of?kpiAgeText(k.month):''].filter(Boolean).join(' · ');
- if(ref)html+='<div class="kpiRef">'+esc(ref)+'</div>';
+ /* THE NUMBERS ARE AN HOUR OLD AT MOST, AND HE CAN ASK FOR THEM NOW (David, 1.12). The engine recomputes from Priority once an
+    hour instead of every ten minutes; this is the one explicit way to recompute sooner. */
+ html+='<div class="kpiRef">'+esc(ref||'')+(ref?' · ':'')+'<a href="#" id="kpiRefresh" onclick="kpiRefresh();return false;">'+(RAILS.refreshing?'מרענן…':'רענן עכשיו')+'</a></div>';
  /* CEO COCKPIT B (David, 27.10): the year leads; the rows are David's order of importance, each named once. The
     sales→orders→billing row is where WORK 819cffba's forward estimate (projects, billing, quotes) now lives, as cards;
     the annual target (WORK a4ca1a4b) is the year lead — one place for each number. */

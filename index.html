@@ -328,7 +328,7 @@ button.xi{cursor:pointer}
 <script>
 var API='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/command-center?api=1';
 var CHAT='lia.html';
-var CC_BUILD='2026-11-19.1';
+var CC_BUILD='2026-12-01.1';
 var B=function(q){return document.querySelector(q)};
 /* One code for both surfaces: the chat stores it as lia_code and sends it on the
    same header to the same function, so a login there is a login here. */
@@ -820,7 +820,7 @@ function loadExec(){
   /* stale_ok: the last computed snapshot NOW, with its moment shown; a stale one is recomputed right after */
   cap('fresco_snapshot',{stale_ok:true}).then(function(x){
     var r=takeSnap(x);
-    var age=Date.now()-tms(X.snapAt),stale=!X.snap||age>10*60000||String(X.snap.today||'')!==new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
+    var age=Date.now()-tms(X.snapAt),stale=!X.snap||age>60*60000||String(X.snap.today||'')!==new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
     if(stale)return cap('fresco_snapshot',{}).then(takeSnap);
   }).catch(function(e){X.err=String(e.message||e).slice(0,140);renderExec();});
   cap('work_status').then(function(x){X.alive=rowsOf(x);pullLinkedDrafts(X.alive);renderExec();}).catch(function(e){X.err=String(e.message||e).slice(0,140);renderExec();});
@@ -947,7 +947,9 @@ function load(){
   return fetchAll().then(function(){
     render();
     if(!window._ccClock)window._ccClock=setInterval(tickClock,30000);
-    if(!window._ccPoll)window._ccPoll=setInterval(function(){if(!code())return;fetchAll().then(render).catch(function(){});loadExec();},60000);
+    if(!window._ccPoll)window._ccPoll=setInterval(function(){if(!code()||document.hidden)return;fetchAll().then(render).catch(function(){});loadExec();},60000);
+    /* a screen nobody is looking at asks nothing (David, 1.12); shown again, it catches up once */
+    if(!window._ccVisible){window._ccVisible=1;document.addEventListener('visibilitychange',function(){if(document.hidden||!code())return;fetchAll().then(render).catch(function(){});loadExec();});}
   }).catch(function(e){B('#drill').innerHTML='<p class="dim" style="text-align:center;margin-top:24px">לא הצלחתי להגיע לשרת: '+esc(e.message)+'</p>';});
 }
 function tickClock(){
