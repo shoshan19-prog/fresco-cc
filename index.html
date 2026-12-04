@@ -323,6 +323,7 @@ button.xi{cursor:pointer}
  <div id="when"><div class="d" id="whenD"></div><div class="t" id="whenT"></div></div>
  <div class="tools">
   <a href="lia.html" title="LIA — שיחה" aria-label="LIA — שיחה"><span class="orb md"></span></a>
+  <button id="boardTop" title="שאלות ותשובות של העוזרות" aria-label="שאלות ותשובות של העוזרות"></button>
   <button id="bellBtn" title="דורש אותך" aria-label="דורש אותך"></button>
   <button id="searchBtn" title="חיפוש" aria-label="חיפוש"></button>
  </div>
@@ -341,7 +342,7 @@ button.xi{cursor:pointer}
 <script>
 var API='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/command-center?api=1';
 var CHAT='lia.html';
-var CC_BUILD='2026-12-04.1';
+var CC_BUILD='2026-12-04.2';
 var B=function(q){return document.querySelector(q)};
 /* One code for both surfaces: the chat stores it as lia_code and sends it on the
    same header to the same function, so a login there is a login here. */
@@ -1038,8 +1039,12 @@ function renderNav(){
   B('#q').oninput=function(){Q=B('#q').value.trim();render();};
   B('#bellBtn').onclick=function(){setDrill(true,false);var t=document.getElementById('needs');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});};
   B('#back').onclick=closeDetail;
-  window.addEventListener('hashchange',function(){var v=viewFromHash();if(v!==VIEW)setView(v,true);});
+  /* 4.12 — David opened the new build and never reached the board: the button sat at the bottom of the overview. It is now in the
+     header, on every view, and index.html#board opens it directly (the phone/desktop shortcut) */
+  B('#boardTop').innerHTML=ic('chat');B('#boardTop').onclick=function(){openBoard('');};
+  window.addEventListener('hashchange',function(){if(location.hash==='#board'){openBoard('');return;}var v=viewFromHash();if(v!==VIEW)setView(v,true);});
   var v0=viewFromHash();if(v0!==VIEW){VIEW=v0;}
+  if(location.hash==='#board')setTimeout(function(){openBoard('');},0);
 }
 function viewFromHash(){var m=/^#(sales|marketing|matriya|operations)$/.exec(location.hash||'');return m?m[1]:'overview';}
 function setView(v,fromHash){

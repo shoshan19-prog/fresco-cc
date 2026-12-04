@@ -113,6 +113,22 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 780 }]) {
   ok(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
+// G. the board is reachable from the header and by a direct link (David, 4.12: "אני לא מצליח לראות")
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, locale: 'he-IL' });
+  const page = await ctx.newPage(); const asked = [];
+  await page.route('**/functions/v1/**', async (route) => { const b = JSON.parse(route.request().postData() || '{}');
+    let json = { ok: true }; if (b.action === 'cap' && b.name === 'team_board') { asked.push(b.args); json = BOARD; } else if (b.action === 'cap') json = { rows: [] };
+    else if (b.action === 'state') json = { ok: true, approvals: [] };
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json) }); });
+  await page.addInitScript(() => localStorage.setItem('lia_code', 'test-code'));
+  await page.goto(url('index.html') + '#board');
+  await page.waitForSelector('#detail.on .brd details', { timeout: 6000 }).catch(() => {});
+  ok('G: index.html#board opens the board at once, even when the team block is empty', asked.length >= 1 && await page.isVisible('#detail.on .brd'));
+  await page.click('#back'); await page.click('#boardTop'); await page.waitForSelector('#detail.on .brd details', { timeout: 6000 }).catch(() => {});
+  ok('G: the header button opens it', asked.length >= 2 && await page.isVisible('#boardTop'));
+  await ctx.close();
+}
 await browser.close();
 console.log(`${total - bad}/${total} passed`);
 process.exit(bad ? 1 : 0);
