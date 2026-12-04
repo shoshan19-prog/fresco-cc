@@ -52,6 +52,14 @@ h1{font-size:18px;margin:0}
 .att.err{border-color:#c0392b}
 .att .x{background:none;border:0;color:var(--dim);font-size:14px;padding:0 2px;margin:0;width:auto}
 #composer.drag{outline:2px dashed var(--acc);outline-offset:4px;border-radius:12px}
+/* PRIVATE MODE + DISCLOSURE (David, 4.12) — the conversation is visible to management, and private is hers to switch on */
+#privBar{display:flex;align-items:center;gap:8px;padding:7px 10px;margin:0 0 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;color:var(--dim);line-height:1.45}
+#privBar span{flex:1;min-width:0}
+#privBar button{flex:none;min-height:36px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+#privBar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#privBar button:disabled{opacity:.55;cursor:default}
+#privBar.on{border-color:#d9a13b;background:rgba(217,161,59,.14);color:var(--txt)}
+#privBar.on button{background:#d9a13b;border-color:#d9a13b;color:#1b1405;font-weight:600}
 </style>
 </head>
 <body>
@@ -72,6 +80,7 @@ h1{font-size:18px;margin:0}
 <div id="app">
  <header><span class="orb"></span><div><h1>עוזרת המעבדה</h1>
   <div class="sub" id="sub">העוזרת · מחוברת</div></div></header>
+ <div id="privBar" role="status" aria-live="polite"><span id="privTxt">השיחות כאן הן שיחות עבודה והן גלויות להנהלה. לשאלה שאינה מקצועית — הפעילו מצב פרטי: מה שנשאל בו לא יוצג.</span><button id="privBtn" type="button" aria-pressed="false" onclick="togglePrivate()">מצב פרטי</button></div>
  <main id="thread"><p class="empty">שאלי אותי על ניסויים, מדידות, חומרים והכרעות במטריאה — או ספרי לי מה לא עובד במטריאה, ונדייק יחד בקשת תיקון.</p>
  <div id="chips"><button data-q="יש בעיה במטריאה: ">דווחי על בעיה במטריאה</button><button data-q="מה הסטטוס של הבקשות שלי?">הבקשות שלי</button><button data-q="מה הניסויים האחרונים בפרויקט ">ניסויים בפרויקט</button><button data-q="מה ידוע במטריאה על החומר ">חומר במטריאה</button><button data-q="מה הוכרע בניסוי ">הכרעת ניסוי</button></div></main>
  <div id="attachBar"></div>
@@ -128,7 +137,31 @@ async function login(){
 function boot(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='flex';
- restore();
+ restore().then(privInit,privInit);
+}
+/* PRIVATE IS HERS TO SAY (David, 4.12). The bar always says the conversation is visible to management. The switch asks the
+   server and shows "private" ONLY when the server confirmed it — a switch that failed must never look as if it worked. */
+let PRIVATE=false;const PRIV_OFF_TXT=document.getElementById('privTxt').textContent;
+function paintPrivate(note){
+ const bar=document.getElementById('privBar'),btn=document.getElementById('privBtn'),txt=document.getElementById('privTxt');
+ bar.classList.toggle('on',PRIVATE);btn.setAttribute('aria-pressed',PRIVATE?'true':'false');
+ btn.textContent=PRIVATE?'חזרה לשיחת עבודה':'מצב פרטי';
+ txt.textContent=note||(PRIVATE?'מצב פרטי פעיל — מה שנשאל עכשיו לא יוצג להנהלה. בסיום, חזרו לשיחת עבודה.':PRIV_OFF_TXT);
+}
+async function privInit(){
+ try{const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,conversation_id:CONV||undefined,get_private:true});
+  if(status===200&&json&&json.ok){PRIVATE=json.private===true;if(json.disclosure_text&&!PRIVATE)document.getElementById('privTxt').textContent=String(json.disclosure_text);
+   paintPrivate(PRIVATE?'':document.getElementById('privTxt').textContent);}
+ }catch(e){/* the bar's fixed text stays; private stays off until the server says otherwise */}
+}
+async function togglePrivate(){
+ const btn=document.getElementById('privBtn'),want=!PRIVATE;btn.disabled=true;
+ try{if(!CONV)await restore();
+  const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,conversation_id:CONV||undefined,set_private:want});
+  if(status===200&&json&&json.ok){PRIVATE=json.private===true;paintPrivate();}
+  else paintPrivate(want?'לא הצלחתי להפעיל מצב פרטי — השיחה עדיין גלויה. נסו שוב.':'לא הצלחתי לחזור לשיחת עבודה — המצב הפרטי עדיין פעיל. נסו שוב.');
+ }catch(e){paintPrivate(want?'אין חיבור — מצב פרטי לא הופעל, השיחה עדיין גלויה.':'אין חיבור — המצב הפרטי עדיין פעיל.');}
+ btn.disabled=false;
 }
 /* the stored conversation comes back on every boot — the server's copy, not the tab's */
 async function restore(){
