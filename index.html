@@ -253,6 +253,19 @@ main{flex:1;padding:14px 16px calc(84px + env(safe-area-inset-bottom));max-width
 .team .top{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;flex-wrap:wrap}.team .top small{font-weight:400;color:var(--dim)}
 .team .tag{margin-inline-start:auto;font-size:12px;font-weight:400;color:var(--dim)}.team .meta{font-size:12.5px;color:var(--dim);margin-top:3px;overflow-wrap:anywhere}
 .team .need{font-size:13px;margin-top:3px;color:var(--warn);overflow-wrap:anywhere}
+/* THE ASSISTANTS' BOARD (David, 4.12) — the team block, opened: every question and its answer, by person */
+.team h2{display:flex;align-items:center;gap:8px}.team h2 button{margin-inline-start:auto;font-size:12.5px;font-weight:600;color:var(--acc);min-height:36px;padding:4px 8px;border-radius:8px}
+.team .tm{cursor:pointer}.team .tm:hover .top>span:first-child{text-decoration:underline}.team .tm:focus-visible,.team h2 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.brd .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.brd .chips button{min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--dim)}
+.brd .chips button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.brd .who{margin-top:16px}.brd .who h3{font-size:16px}.brd .who h3 small{font-weight:400;color:var(--dim);font-size:12.5px}
+.brd .bsum{font-size:13px;color:var(--dim);margin:3px 0 8px}.brd .bsum b{color:var(--txt)}.brd .bsum .warn{color:var(--warn)}
+.brd .conv{font-size:12.5px;color:var(--dim);margin:10px 0 4px}
+.brd details{border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:6px}
+.brd summary{padding:10px 12px;cursor:pointer;font-size:14px;line-height:1.45;overflow-wrap:anywhere;list-style-position:inside}
+.brd summary time{color:var(--dim);font-size:12px;margin-inline-end:6px}.brd summary .tag{font-size:11.5px;color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:1px 6px;margin-inline-start:6px;white-space:nowrap}
+.brd .ans{padding:0 12px 12px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:10px}
+.brd .ans.dim{color:var(--dim);white-space:normal}.brd .priv{font-size:12.5px;color:var(--dim);margin-top:8px}
 .workMeter{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;margin-top:10px}
 .workMeter h2{font-size:14px;margin:0 0 8px}.workMeter .wm{padding:8px 0;border-top:1px solid var(--line)}.workMeter .wm:first-of-type{border-top:0;padding-top:0}
 .workMeter .top{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600}.workMeter .top b{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--acc)}
@@ -328,7 +341,7 @@ button.xi{cursor:pointer}
 <script>
 var API='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/command-center?api=1';
 var CHAT='lia.html';
-var CC_BUILD='2026-12-01.1';
+var CC_BUILD='2026-12-04.1';
 var B=function(q){return document.querySelector(q)};
 /* One code for both surfaces: the chat stores it as lia_code and sends it on the
    same header to the same function, so a login there is a login here. */
@@ -836,14 +849,62 @@ function loadExec(){
 /* one line per person: activity, then what she needs — the needs are the point (David, 20.10) */
 function teamHtml(rows){
   if(!rows||!rows.length)return '';
-  return '<section class="team" aria-label="הצוות — מה ביקשו ומה צריך"><h2>הצוות · 7 ימים</h2>'+rows.map(function(p){
+  return '<section class="team" aria-label="הצוות — מה ביקשו ומה צריך"><h2>הצוות · 7 ימים<button type="button" id="boardBtn">שאלות ותשובות</button></h2>'+rows.map(function(p){
     var act=p.active?(p.turns+' פניות · '+p.active_days+' ימים'+(p.last_active?' · אחרונה '+String(p.last_active).slice(5,10).split('-').reverse().join('.'):'')):'לא השתמש/ה בעוזרת';
     var q=(p.questions||[]).slice(-2).map(function(x){return '"'+esc(String(x.q).slice(0,70))+'"';}).join(' · ');
     var needs=(p.needs||[]).filter(function(n){return !/^לא השתמשה/.test(n);});
-    return '<div class="tm'+(needs.length?' needs':'')+'" data-who="'+esc(p.who)+'"><div class="top"><span>'+esc(p.name)+' <small>'+esc(p.role||'')+'</small></span><span class="tag">'+esc(act)+'</span></div>'
+    return '<div class="tm'+(needs.length?' needs':'')+'" data-who="'+esc(p.who)+'" role="button" tabindex="0" aria-label="'+esc(p.name)+' — שאלות ותשובות"><div class="top"><span>'+esc(p.name)+' <small>'+esc(p.role||'')+'</small></span><span class="tag">'+esc(act)+'</span></div>'
       +(q?'<div class="meta">שאל/ה: '+q+'</div>':'')
       +(needs.length?needs.map(function(n){return '<div class="need">צריך/ה: '+esc(n)+'</div>';}).join(''):(p.active?'<div class="meta">אין צורך פתוח בנתונים</div>':''))
       +'</div>';}).join('')+'</section>';
+}
+/* THE ASSISTANTS' BOARD (David, 4.12): the team block opened — what each person asked her assistant and what she was answered.
+   The server decides what may be shown (team_board): questions asked in private mode arrive as a count only, and answers from
+   before the disclosure line arrive hidden. This screen prints what it was given and nothing else. */
+var BRD={who:'',days:7,seq:0};
+function boardHtml(x){
+  var people=rowsOf(x),h='';
+  if(!people.length)return '<p class="dim">אין נתונים להצגה.</p>';
+  people.forEach(function(p){
+    h+='<div class="who"><h3>'+esc(p.name)+' <small>'+esc(p.role||'')+'</small></h3>'
+      +'<div class="bsum"><b>'+Number(p.questions||0)+'</b> שאלות'+(p.unmet?' · <span class="warn">'+Number(p.unmet)+' בלי מענה מלא</span>':'')
+      +(p.private_questions?' · '+Number(p.private_questions)+' במצב פרטי (לא מוצגות)':'')+(p.private_now?' · מצב פרטי פעיל כעת':'')
+      +(p.last_active?' · אחרונה '+esc(whenHe(Date.parse(p.last_active))):'')+'</div>';
+    if(!Number(p.questions||0))h+='<p class="dim">'+(p.private_questions?'כל השאלות בתקופה נשאלו במצב פרטי.':'לא נשאלו שאלות בתקופה הזאת.')+'</p>';
+    (p.conversations||[]).forEach(function(c){
+      if(!(c.pairs||[]).length)return;
+      if((p.conversations||[]).length>1)h+='<div class="conv">'+esc(c.title||'שיחה')+(c.category_he?' · '+esc(c.category_he):'')+'</div>';
+      c.pairs.slice().reverse().forEach(function(q){
+        var ans=q.a?'<div class="ans">'+esc(q.a)+'</div>'
+          :'<div class="ans dim">'+(q.answer_hidden==='before_disclosure'?'התשובה נכתבה לפני שהעובדים קיבלו הודעה שהשיחות גלויות — היא לא מוצגת.':'עדיין אין תשובה.')+'</div>';
+        h+='<details><summary><time>'+esc(whenHe(Date.parse(q.at)))+'</time>'+esc(q.q)+(q.unmet?'<span class="tag">בלי מענה מלא</span>':'')+'</summary>'+ans+'</details>';
+      });
+    });
+    h+='</div>';
+  });
+  return h;
+}
+function boardChips(){
+  var ppl=[['','כולם']].concat((X.team||[]).map(function(p){return [p.who,p.name];}));
+  return '<div class="chips" role="group" aria-label="מי">'+ppl.map(function(p){return '<button type="button" data-bw="'+esc(p[0])+'" class="'+(BRD.who===p[0]?'on':'')+'" aria-pressed="'+(BRD.who===p[0])+'">'+esc(p[1])+'</button>';}).join('')+'</div>'
+    +'<div class="chips" role="group" aria-label="תקופה">'+[[7,'7 ימים'],[30,'30 ימים']].map(function(d){return '<button type="button" data-bd="'+d[0]+'" class="'+(BRD.days===d[0]?'on':'')+'" aria-pressed="'+(BRD.days===d[0])+'">'+d[1]+'</button>';}).join('')+'</div>';
+}
+function paintBoard(inner){
+  B('#db').innerHTML='<div class="brd"><h1>שאלות ותשובות של העוזרות</h1>'+boardChips()+'<div id="brdBody">'+inner+'</div></div>';
+  Array.prototype.forEach.call(B('#db').querySelectorAll('[data-bw]'),function(b){b.onclick=function(){BRD.who=b.getAttribute('data-bw');loadBoard();};});
+  Array.prototype.forEach.call(B('#db').querySelectorAll('[data-bd]'),function(b){b.onclick=function(){BRD.days=Number(b.getAttribute('data-bd'));loadBoard();};});
+}
+function loadBoard(){
+  var seq=++BRD.seq,args={days:BRD.days};if(BRD.who)args.person=BRD.who;
+  paintBoard('<p class="dim">טוען…</p>');
+  cap('team_board',args).then(function(x){if(seq!==BRD.seq)return;
+    paintBoard(boardHtml(x)+(x&&x.disclosure_at?'<p class="priv">תשובות מוצגות מ-'+esc(String(x.disclosure_at).slice(0,10).split('-').reverse().join('.'))+', היום שבו העובדים קיבלו הודעה שהשיחות גלויות. שאלות שנשאלו במצב פרטי נספרות ולא מוצגות.</p>':''));
+  }).catch(function(e){if(seq!==BRD.seq)return;paintBoard('<p class="dim">לא הצלחתי לטעון את הבורד: '+esc(String(e&&e.message||e).slice(0,140))+'</p>');});
+}
+function openBoard(who){
+  BRD.who=who||'';B('#dh').textContent='בורד העוזרות';
+  B('#detail').classList.add('on');B('#detail').scrollTop=0;document.body.style.overflow='hidden';
+  loadBoard();
 }
 function renderExec(){
   var el=B('#exec');if(!el)return;
@@ -908,6 +969,9 @@ function renderExec(){
   B('#drillBtn').onclick=function(){setDrill(!DRILL,true);};
   Array.prototype.forEach.call(el.querySelectorAll('.workMeter [data-open]'),function(b){b.onclick=function(){openDetail(b.getAttribute('data-open'));};});
   if(B('#scopedOut'))B('#scopedOut').onclick=scopedLogout;
+  if(B('#boardBtn'))B('#boardBtn').onclick=function(e){e.stopPropagation();openBoard('');};
+  Array.prototype.forEach.call(el.querySelectorAll('.team .tm[data-who]'),function(t){var go=function(){openBoard(t.getAttribute('data-who'));};
+    t.onclick=go;t.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
   var xn=B('#xNeeds');if(xn)xn.onclick=function(){setDrill(true,false);var t=document.getElementById('needs');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});};
 }
 function setDrill(on,scroll){
