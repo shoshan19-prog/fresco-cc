@@ -2403,11 +2403,11 @@ function kpiModel(k,fmt){
  const avg2026=(m.ytd&&m.ytd.net&&m.elapsed_year_days)?m.ytd.net/(m.elapsed_year_days/(365/12)):null;
  const confHe={HIGH:'גבוה',MEDIUM:'בינוני',LOW:'נמוך'}[m.confidence]||NA;
 
- /* THE YEAR LEADS (David, 27.10). Target = full sales last year × 1.07 (his instruction, WORK a4ca1a4b) — a management
+ /* THE YEAR LEADS (David, 27.10). Target = full sales last year + 1% (David, 14.12; was × 1.07 from 27.10, WORK a4ca1a4b) — a management
     target he set, named so. The year-end forecast is the ENGINE's own projected_year when the verdict carries it (the
     chat states the same number); otherwise ytd ÷ elapsed days × days in the year, said so. "Where we should be by now"
     follows last year's own seasonality: target × (last year's YTD ÷ last year's full year). */
- const ly=m.ly_year&&m.ly_year.net>0?m.ly_year.net:null,target=ly?ly*1.07:null;
+ const ly=m.ly_year&&m.ly_year.net>0?m.ly_year.net:null,target=ly?ly*1.01:null;
  const ytd=m.ytd?m.ytd.net:null,lyYtd=m.ly_ytd?m.ly_ytd.net:null;
  const ydays=m.days_in_year||365,yd=m.elapsed_year_days;
  const eng=v&&v.year&&v.year.projected_year!=null?Number(v.year.projected_year):null;
@@ -2424,7 +2424,7 @@ function kpiModel(k,fmt){
   state:kpiState(ytd!==null&&expectedNow?ytd/expectedNow:null),
   detail:[
    {b:'מתחילת השנה',t:fmt(ytd)+' נטו'+(m.ytd&&m.ytd.count!=null?' · '+m.ytd.count+' חשבוניות':'')},
-   {b:'יעד שנתי',t:target!==null?fmt(target)+' — מכירות '+(m.year?m.year-1:'אשתקד')+' ('+fmt(ly)+') × 1.07 · הוראת דוד 27.10':NA},
+   {b:'יעד שנתי',t:target!==null?fmt(target)+' — מכירות '+(m.year?m.year-1:'אשתקד')+' ('+fmt(ly)+') ועוד 1% · הוראת דוד 14.12':NA},
    {b:'איפה היינו צריכים להיות היום',t:expectedNow!==null?fmt(expectedNow)+' — לפי העונתיות של אשתקד ('+Math.round(shareLy*100)+'% מהשנה נמכר עד היום)':NA},
    {b:'תחזית לסוף השנה',t:fmt(fcYear)+(eng!=null?' — תחזית המנוע (אותו מספר כמו בשיחה)':' — קצב מתחילת השנה × ימי השנה; בלי עונתיות')},
    {b:'נדרש לחודש עד סוף השנה',t:needPerMonth!==null?fmt(needPerMonth)+' לחודש כדי להגיע ליעד':NA},

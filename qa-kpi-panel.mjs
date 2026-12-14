@@ -78,7 +78,7 @@ for (const [w, h] of [[1440, 900], [1600, 900]]) {
   let tiles = await tileText(page);
   const T = (key) => tiles.find((t) => t.key === key) || { text: '', cls: '', open: '' };
   ok(`${tag}: CEO Cockpit B — the year leads, then twelve cards and נתונים נוספים, all folded`, tiles.map((t) => t.key).join(',') === 'year,sales,forecast,gap,cover,pbt,cash,receivables,quotes,backlog,unbilled_due,value,more' && tiles.every((t) => t.open === 'false'), JSON.stringify(tiles.map((t) => t.key + ':' + t.open)));
-  ok(`${tag}: the year lead reads in one line — ₪8.47M of ₪13.21M · 64% · -10% · forecast ₪11.12M · gap ₪2.09M — drawn red, with the bar`, /₪8\.47M\s*מתוך ₪13\.21M 64% מהיעד · -10% מאשתקד תחזית לסוף השנה ₪11\.12M פער ₪2\.09M/.test(T('year').text) && /s-bad/.test(T('year').cls) && await page.$('#kpis .kpiLead .kpiBar .a') !== null, T('year').text);
+  ok(`${tag}: the year lead reads in one line — ₪8.47M of ₪12.47M · 68% · -10% · forecast ₪11.12M · gap ₪1.35M — drawn red, with the bar`, /₪8\.47M\s*מתוך ₪12\.47M 68% מהיעד · -10% מאשתקד תחזית לסוף השנה ₪11\.12M פער ₪1\.35M/.test(T('year').text) && /s-bad/.test(T('year').cls) && await page.$('#kpis .kpiLead .kpiBar .a') !== null, T('year').text);
   const rows = await page.$$eval('#kpis .kpiRow', (xs) => xs.map((x) => x.textContent.trim()));
   ok(`${tag}: the rows are David's order — החודש · רווחיות · מזומנים · מכירות, הזמנות וחיובים · מצפן השווי`, rows.join('|') === 'החודש · אוקטובר|רווחיות|מזומנים|מכירות, הזמנות וחיובים|מצפן השווי', rows.join('|'));
   ok(`${tag}: cash = Priority's book balance of the banks, marked partial (30.10)`, /מזומנים בבנק\s*₪994K/.test(T('cash').text) && /חלקי/.test(T('cash').text), T('cash').text);
