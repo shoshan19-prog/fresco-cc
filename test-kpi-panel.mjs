@@ -61,10 +61,10 @@ ok('backlog detail still carries quotes → orders (the folded line David approv
 
 // ── CEO COCKPIT B (David 27.10 — "תבנה את B"): the year leads; history folds into the month cards ──
 const yr = card('year');
-ok('the year leads the panel: YTD ₪8.47M of the ₪13.21M target (last year ₪12.35M × 1.07, David 27.10) · 64% · -10% vs last year', m.cards[0].key === 'year' && yr.lead === true && yr.value === '₪8.47M' && yr.target === '₪13.21M' && yr.pct === '64% מהיעד · -10% מאשתקד', text(yr) + ' ' + yr.target);
-ok('year: the engine\'s own year-end projection (the chat\'s number) and the gap to the target', yr.sub === 'תחזית לסוף השנה ₪11.12M' && yr.gapText === 'פער ₪2.09M' && yr.detail.some((l) => l.b === 'תחזית לסוף השנה' && /תחזית המנוע/.test(l.t)), yr.sub + ' | ' + yr.gapText);
-ok('year: red — measured against where last year\'s own seasonality says we should be today, not a straight line', yr.state === 'bad' && yr.detail.some((l) => /העונתיות של אשתקד/.test(l.t)) && yr.detail.some((l) => l.b === 'יעד שנתי' && /× 1\.07 · הוראת דוד 27\.10/.test(l.t)));
-ok('year: the bar is to scale — actual 64%, forecast 84% of the target', Math.round(yr.bar.actual * 100) === 64 && Math.round(yr.bar.forecast * 100) === 84, JSON.stringify(yr.bar));
+ok('the year leads the panel: YTD ₪8.47M of the ₪12.47M target (last year ₪12.35M + 1%, David 14.12 — was × 1.07 from 27.10) · 68% · -10% vs last year', m.cards[0].key === 'year' && yr.lead === true && yr.value === '₪8.47M' && yr.target === '₪12.47M' && yr.pct === '68% מהיעד · -10% מאשתקד', text(yr) + ' ' + yr.target);
+ok('year: the engine\'s own year-end projection (the chat\'s number) and the gap to the target', yr.sub === 'תחזית לסוף השנה ₪11.12M' && yr.gapText === 'פער ₪1.35M' && yr.detail.some((l) => l.b === 'תחזית לסוף השנה' && /תחזית המנוע/.test(l.t)), yr.sub + ' | ' + yr.gapText);
+ok('year: red — measured against where last year\'s own seasonality says we should be today, not a straight line', yr.state === 'bad' && yr.detail.some((l) => /העונתיות של אשתקד/.test(l.t)) && yr.detail.some((l) => l.b === 'יעד שנתי' && /ועוד 1% · הוראת דוד 14\.12/.test(l.t) && !/1\.07/.test(l.t)));
+ok('year: the bar is to scale — actual 68%, forecast 89% of the target', Math.round(yr.bar.actual * 100) === 68 && Math.round(yr.bar.forecast * 100) === 89, JSON.stringify(yr.bar));
 { const noEng = M.kpiModel(Object.assign({}, k, { verdict: { score: 90, status: { word: 'טוב' } } })).cards[0];
   ok('year without the engine\'s projection: ytd ÷ elapsed days × days in the year, and the detail says it ignores seasonality', noEng.sub === 'תחזית לסוף השנה ₪11.12M' && noEng.detail.some((l) => /בלי עונתיות/.test(l.t)), noEng.sub); }
 ok('the month vs last year (+380%, 25 vs 4 invoices) moved into the sales detail — once, not a card', sales.detail.some((l) => /אוקטובר 2025/.test(l.b) && /^\+380%/.test(l.t) && /25 מול 4 חשבוניות/.test(l.t)) && !card('vs_ly'));
