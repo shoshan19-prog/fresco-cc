@@ -102,7 +102,7 @@ ok('"נתונים נוספים" (wide, neutral) holds the score and gross profit
 
 // ── the screen test (David): without opening a card ──
 ok('screen test: ₪136K | 18% | 4 above the working-day pace — Forecast ₪953K | 124% — missing ₪633K | 137% covered', sales.value === '₪136K' && sales.pct.startsWith('18%') && sales.dot.startsWith('4 ') && fc.value === '₪953K' && fc.pct.startsWith('124%') && gap.value === '₪633K' && cover.value.startsWith('137%'));
-ok('CEO Cockpit B order (David 27.10): the year, then the month · profitability · cash · sales→orders→billing — each card in its named row', m.cards.map((c) => c.key).join(',') === 'year,sales,forecast,gap,cover,pbt,cash,receivables,quotes,backlog,unbilled_due,value' && m.rows.join('|') === 'החודש|רווחיות|מזומנים|מכירות, הזמנות וחיובים|מצפן השווי' && m.cards.filter((c) => !c.lead).every((c) => m.rows.some((r) => c.row.startsWith(r))) && card('sales').row === 'החודש · אוקטובר', m.cards.map((c) => c.key + '@' + c.row).join(','));
+ok('CEO Cockpit B order (David 27.10): the year, then the month · profitability · cash · sales→orders→billing — each card in its named row', m.cards.map((c) => c.key).join(',') === 'year,sales,forecast,gap,cover,pbt,income,cash,receivables,quotes,backlog,unbilled_due,value' && m.rows.join('|') === 'החודש|רווחיות|מזומנים|מכירות, הזמנות וחיובים|מצפן השווי' && m.cards.filter((c) => !c.lead).every((c) => m.rows.some((r) => c.row.startsWith(r))) && card('sales').row === 'החודש · אוקטובר', m.cards.map((c) => c.key + '@' + c.row).join(','));
 { // PROFIT BEFORE TAX (David 11.10): the engine's pbt_kpi row or the exact blocker — never operating profit, never a number from this screen
   const none = card('pbt');
   ok('pbt: no row in the engine → "לא מאומת" with the reason, and the definition says it is not operating profit', none.value === null && /להריץ pbt_kpi/.test(none.detail[0].t) && /לא רווח תפעולי/.test(none.detail[1].t), JSON.stringify(none));
@@ -115,6 +115,18 @@ ok('CEO Cockpit B order (David 27.10): the year, then the month · profitability
   ok('pbt: a blocker is shown as the reason, no number', blocked.value === null && /2026-03/.test(blocked.detail[0].t), JSON.stringify(blocked));
 }
 
+
+{ // WHERE THE MONEY COMES FROM (David 28.12): income by source beside the unbilled notes — never added together
+  const none=M.kpiModel(k).cards.find((c)=>c.key==='income');
+  ok('income: not read yet → no number, and the unbilled notes are already there', none.value===null && /סופק ולא חויב: ₪/.test(none.dot), JSON.stringify(none));
+  const inc={current:{label:'2030, עד 2030-05-05',rows:[{account:'1',name:'א',group:'sales',amount:900},{account:'2',name:'ב',group:'grants',amount:100}],totals:{sales:900,grants:100,other:0,finance:0,total:1000}},
+    previous:{label:'2029',rows:[],totals:{sales:700,grants:0,other:100,finance:0,total:800}},blockers:[]};
+  const c=M.kpiModel(Object.assign({},k,{income:inc})).cards.find((x)=>x.key==='income');
+  ok('income: the total is the journal total, +25% vs the same days, each source named; last year only sources still listed', c.value===M.kfmtRaw(1000) && /\+25% מול אותם ימים אשתקד/.test(c.pct) && /מכירות .* · מענקים ופיצויים/.test(c.sub) && c.detail.some((d)=>/הכנסות אחרות/.test(d.b||'')), JSON.stringify(c));
+  ok('income: unbilled is a separate line that says it is not in the total', /סופק ולא חויב/.test(c.dot) && c.detail.some((d)=>/לא נוסף לסכום/.test(d.t||'')));
+  const err=M.kpiModel(Object.assign({},k,{income:{error:'חודשים שלא נקראו: 2026-03'}})).cards.find((x)=>x.key==='income');
+  ok('income: a failed read gives the reason, never a number', err.value===null && /2026-03/.test(err.sub));
+}
 
 { // THE VALUE COMPASS (David 30.10): decision 128 live — a range from the books, the strongest lever, what moved; nothing invented
   const none = M.kpiModel(k).cards.find((c) => c.key === 'value');
@@ -156,7 +168,7 @@ ok('CEO Cockpit B order (David 27.10): the year, then the month · profitability
 
 // ── when the engine does not answer ──
 const e = M.kpiModel({});
-ok('no engine row → the header says so and every card is "לא מאומת" or "לא מחובר" — no number invented, no state colour', e.header === 'אין תמונת מצב' && e.header2 === 'מנוע תמונת המצב לא ענה' && e.cards.length === 12 && e.cards.every((c) => c.value === null && (c.state === 'na' || c.state === 'none')) && e.cards.map((c) => c.key).join(',') === m.cards.map((c) => c.key).join(','), e.cards.map((c) => c.key + ':' + c.value + ':' + c.state).join(' '));
+ok('no engine row → the header says so and every card is "לא מאומת" or "לא מחובר" — no number invented, no state colour', e.header === 'אין תמונת מצב' && e.header2 === 'מנוע תמונת המצב לא ענה' && e.cards.length === 13 && e.cards.every((c) => c.value === null && (c.state === 'na' || c.state === 'none')) && e.cards.map((c) => c.key).join(',') === m.cards.map((c) => c.key).join(','), e.cards.map((c) => c.key + ':' + c.value + ':' + c.state).join(' '));
 const partial = M.kpiModel({ month: Object.assign({}, k.month, { ly_month: null, unbilled: null, backlog: null }) });
 ok('no Baseline → percentages are "לא מאומת", the ₪ facts stay; no pipeline → coverage grey', partial.cards.find((c) => c.key === 'sales').pct === 'לא מאומת' && partial.cards.find((c) => c.key === 'sales').value === '₪136K' && partial.cards.find((c) => c.key === 'cover').state === 'na' && partial.cards.find((c) => c.key === 'cover').value === null && partial.header === 'אוקטובר · Baseline לא מאומת', partial.header);
 
@@ -174,7 +186,7 @@ ok('the phone drawer answers the new keys from the same model', /if\(KPI_CARD_KE
 ok('the month facts ride the one engine row (kpisFromSnapshot), copied not recomputed', /month:monthFactsFromSnapshot\(d,asOf,!!cachedAt\),/.test(src));
 ok('a signed value keeps its sign in front — the big number is bidi-isolated (dir=auto)', /<div class="v" dir="auto">/.test(src));
 ok('privacy mode still hides money on the cards', /function kfmt\(n\)\{return privacyOn\(\)\?'—':kfmtRaw\(n\);\}/.test(src));
-ok('the build stamp moved to 28.10 (supply chain line)', /const LIA_BUILD='2026-10-28\.\d+';/.test(src));
+ok('the build stamp moved to 28.12 (income by source)', /const LIA_BUILD='2026-12-28\.\d+';/.test(src));
 ok('the fixture is the engine\'s real row of 5.10 14:28Z', F.at === '2026-10-05T14:28:09.797Z' && F.row.invoices.mtd.net === 136174 && F.row.rate.projected_month === 953218 && F.row.rate.day_kind === 'working' && F.row.windows.working_days.total === 21 && /decision 164/.test(F.note_164));
 
 console.log(bad ? `\n${bad}/${total} FAILED` : `\n${total}/${total} KPI panel asserts passed`);
