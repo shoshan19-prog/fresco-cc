@@ -837,7 +837,7 @@ const SURFACE=(matchMedia&&matchMedia('(pointer:coarse)').matches)||/Android|iPh
 /* Which panel is talking. An installed app kept alive keeps running the code
    it loaded days ago; every request now says which build it is, so "the fix
    is live" and "the phone runs the fix" stop being the same claim (2.9). */
-const LIA_BUILD='2026-12-01.1';
+const LIA_BUILD='2026-12-28.1';
 async function post(url,body,tries){
  tries=tries||2;
  /* The surface travels in the BODY, never as a custom header — and this is not
@@ -1993,6 +1993,10 @@ async function loadRails(){
  /* CASH (David, 30.10): Priority's book balances of the cash accounts — its own read-only capability, after the panel is drawn */
  cap('cash_position',{}).then(r=>{RAILS.cash=(r&&r.rows&&r.rows[0])||{error:'לא נענה'};renderKpis();})
   .catch(e=>{RAILS.cash={error:String((e&&e.message)||e).slice(0,80)};renderKpis();});
+ /* INCOME BY SOURCE (David, 28.12): the journal's income accounts — read once an hour (closed months are cached server-side) */
+ if(Date.now()-(RAILS.incomeAt||0)>(RAILS.income&&!RAILS.income.error?3600000:300000)){RAILS.incomeAt=Date.now();
+  cap('income_by_source',{}).then(r=>{const x=r&&r.rows&&r.rows[0];RAILS.income=x&&x.current?{current:x.current,previous:x.previous||null,blockers:x.blockers||[]}:{error:(x&&x.blockers&&x.blockers[0])||'לא נענה'};renderKpis();})
+   .catch(e=>{RAILS.income={error:String((e&&e.message)||e).slice(0,80)};renderKpis();});}
  /* VALUE COMPASS (David, 30.10): decision 128 live — its own read-only capability, after the panel is drawn */
  cap('value_compass',{}).then(r=>{RAILS.value=(r&&r.rows&&r.rows[0])||{error:'לא נענה'};renderKpis();})
   .catch(e=>{RAILS.value={error:String((e&&e.message)||e).slice(0,80)};renderKpis();});
@@ -2359,6 +2363,30 @@ function kpiModel(k,fmt){
    detail:[{b:'מקור',t:r?(r.canonical_source||'fresco_snapshot'):(o?(o.source||'')+' · '+orgTag(o):NA+' — אין KPI חייבים מאומת ≤24 שעות (הכרעת דוד 4.9)')},
     {b:'הגדרה',t:(r&&r.definition)||(o&&o.formula)||'חשבוניות סופיות פתוחות בפריוריטי, כולל מע"מ'},
     {b:'גבייה צפויה לפי מועד',t:NA+' — מועדי פירעון אינם בתמונת המצב'}]});};
+ /* WHERE THE MONEY COMES FROM (David, 28.12 — "שנראה ממה נכנס הכסף … ותוסיף לזה גם את התעודות משלוח שלא חויבו"):
+    income by source from Priority's journal (income_by_source: sales · grants · other · finance, against the same days last
+    year), and beside it — never added to it — the goods that left and were not invoiced yet (the snapshot's unbilled notes). */
+ const incomeCard=()=>{
+  const c=k.income||null,cur=c&&c.current,prev=c&&c.previous,ub=m&&m.unbilled;
+  const HE={sales:'מכירות',grants:'מענקים ופיצויים',other:'הכנסות אחרות',finance:'הכנסות מימון'},ORDER=['sales','grants','other','finance'];
+  const ubLine=ub&&ub.net!=null?fmt(ub.net)+' נטו · '+ub.count+' תעודות'+(ub.gross!=null?' · כולל מע"מ '+fmt(ub.gross):''):NA;
+  const ubRows=[{b:'סופק ועוד לא חויב',t:ubLine+' — כסף שעוד לא נרשם כהכנסה, ולכן לא נוסף לסכום למעלה'}];
+  if(!cur||!cur.totals||cur.totals.total==null){
+   const why=c&&(c.error||(c.blockers&&c.blockers[0]));
+   return card({key:'income',label:'ממה נכנס הכסף',wide:true,row:ROWS[1],nv:why?'לא נקרא':'נטען מפריוריטי…',sub:why?String(why).slice(0,90):'הכנסות לפי מקור, מפקודות היומן',
+    dot:'סופק ולא חויב: '+ubLine,detail:ubRows});}
+  const t=cur.totals,p=prev&&prev.totals;
+  const vs=p&&p.total>0?Math.round((t.total/p.total-1)*1000)/10:null;
+  const used=ORDER.filter(g=>t[g]||(p&&p[g]));
+  const rows=g=>(cur.rows||[]).filter(x=>x.group===g).map(x=>({t:x.name+' ('+x.account+'): '+fmt(x.amount)}));
+  return card({key:'income',label:'ממה נכנס הכסף',wide:true,row:ROWS[1],state:'none',value:fmt(t.total),
+   pct:cur.label+(vs!==null?' · '+(vs>0?'+':'')+vs+'% מול אותם ימים אשתקד':''),
+   sub:used.filter(g=>t[g]).map(g=>HE[g]+' '+fmt(t[g])).join(' · '),
+   dot:'סופק ולא חויב: '+ubLine,
+   detail:used.reduce((a,g)=>a.concat([{b:HE[g]+' · '+fmt(t[g]||0),t:p?'אשתקד באותם ימים '+fmt(p[g]||0):'אשתקד '+NA}],rows(g)),[])
+    .concat(ubRows)
+    .concat([{b:'מקור',t:'פריוריטי, פקודות יומן לפי חשבון הכנסה, לפני פקודות סוף שנה של רואה החשבון. מענק שאושר ועוד לא נרשם, או שנרשם כהתחייבות, אינו כאן'}])
+    .concat((c.blockers||[]).map(x=>({t:'הסתייגות: '+x,dim:true})))});};
  const quotesCard=()=>{
   const txt=k.kpi_quotes_to_orders_60d||null,o=org.quote_to_order_60d;
   const pm=txt?/(\d+(?:\.\d+)?)%/.exec(txt):null;
@@ -2379,7 +2407,7 @@ function kpiModel(k,fmt){
   const na=(key,label)=>card({key:key,label:label,sub:'מנוע תמונת המצב לא ענה — רענן',detail:[{t:'מנוע תמונת המצב (fresco_snapshot) לא ענה; כל מספר בכרטיסים מגיע רק ממנו.',dim:true}]});
   return {ok:false,header:'אין תמונת מצב',header2:'מנוע תמונת המצב לא ענה',ref:null,rows:ROWS,more:more,
    cards:[Object.assign(na('year','מכירות מתחילת השנה'),{lead:true}),Object.assign(na('sales','מכירות'),{row:ROWS[0]}),Object.assign(na('forecast','Forecast'),{row:ROWS[0]}),Object.assign(na('gap','פער ל-Baseline'),{row:ROWS[0]}),Object.assign(na('cover','כיסוי הפער'),{row:ROWS[0]}),
-    Object.assign(na('pbt','רווח לפני מס'),{row:ROWS[1],wide:true}),cashCard(),recCard(),quotesCard(),Object.assign(na('backlog','הזמנות פתוחות'),{row:ROWS[3]}),Object.assign(na('unbilled_due','תעודות לחיוב'),{row:ROWS[3]}),valueCard()]};
+    Object.assign(na('pbt','רווח לפני מס'),{row:ROWS[1],wide:true}),incomeCard(),cashCard(),recCard(),quotesCard(),Object.assign(na('backlog','הזמנות פתוחות'),{row:ROWS[3]}),Object.assign(na('unbilled_due','תעודות לחיוב'),{row:ROWS[3]}),valueCard()]};
  }
  /* Baseline (David, 5.10): no official target exists; until one is set the historical
     run rate is the Baseline — the same month last year, the engine's own verified field —
@@ -2482,7 +2510,7 @@ function kpiModel(k,fmt){
      reconciled to ACCOUNTS.BALANCE1. The value is the pbt_kpi contract's number or "לא מאומת" with the exact blocker;
      never the operating figure, never derived on this screen. */
   Object.assign(pbtCard(k.pbt,fmt,NA),{row:ROWS[1],wide:true}),
-  cashCard(),recCard(),
+  incomeCard(),cashCard(),recCard(),
   quotesCard(),
   card({key:'backlog',label:'הזמנות פתוחות',value:bkRem!==null?fmt(bkRem):null,pct:'יתרה לספק',state:'none',row:ROWS[3],
    sub:'צפוי החודש: '+NA+(m.backlog?' · '+m.backlog.count+' הזמנות'+(m.backlog.original!=null?' · מקורית '+fmt(m.backlog.original):''):''),
@@ -2505,7 +2533,7 @@ function kpiModel(k,fmt){
   ref:(wd?'ימי עבודה '+wd.done+'/'+wd.total:'')+(m.elapsed_days!=null?(wd?' · ':'')+'קלנדרי '+m.elapsed_days+'/'+m.days_in_month:''),
   rows:ROWS,cards:cards,more:more};
 }
-const KPI_CARD_KEYS=['year','sales','forecast','gap','cover','pbt','cash','receivables','quotes','backlog','unbilled_due','value','more'];
+const KPI_CARD_KEYS=['year','sales','forecast','gap','cover','pbt','income','cash','receivables','quotes','backlog','unbilled_due','value','more'];
 /* KPI_MODEL_END */
 function kfmt(n){return privacyOn()?'—':kfmtRaw(n);}
 function kpiAgeText(r){
@@ -2604,7 +2632,7 @@ function kpiRefresh(){
 function renderKpis(){
  const el=document.getElementById('kpis');if(!el)return;
  /* the organizer's department KPIs ride along by key (tower) — the cash and receivables cards read them, never recompute */
- RAILS.kpis=Object.assign(RAILS.kpis||{},{org:orgKpiMap(),cash:RAILS.cash||null,value:RAILS.value||null});
+ RAILS.kpis=Object.assign(RAILS.kpis||{},{org:orgKpiMap(),cash:RAILS.cash||null,income:RAILS.income||null,value:RAILS.value||null});
  const k=RAILS.kpis||{};
  /* Eight cards, ONE engine row (fresco_snapshot) — kpiModel() is the only derivation,
     pure and tested; a fact the engine does not carry stays "לא מאומת" (David, 5.10). */

@@ -44,6 +44,9 @@ async function open(viewport, tag) {
         book_floor: { he: 'הון עצמי בספרים', value: 9781221, basis: 'יתרות פריוריטי 11.11 — לפני התאמות סוף שנה' },
         prior: { he: '30–40 מיליון ₪', date: '25.4.2024', source: 'מיכה אבנימלך, יועץ M&A', basis: 'הערכה "מהמותן" על תוכנית 5 שנים ותקן', rows: [{ he: 'מכירות 2026', plan: '₪45.4M', actual: '≈₪11.6M' }], reading: 'הוערכה התוכנית, לא העסק הקיים' } },
       since_last: null, definition: 'שווי = EBITDA שנתי × מכפיל + מזומן נטו (הכרעה 128)', caveats: ['הספרים חלקיים'] } }] });
+    if (body.action === 'cap' && body.name === 'income_by_source') return j({ rows: [{ report: '', blockers: [],   // invented figures
+      current: { label: '2030, עד 2030-05-05', rows: [{ account: '1', name: 'הכנסות לדוגמה', group: 'sales', amount: 900000 }, { account: '2', name: 'מענק לדוגמה', group: 'grants', amount: 100000 }], totals: { sales: 900000, grants: 100000, other: 0, finance: 0, total: 1000000 } },
+      previous: { label: '2029', rows: [], totals: { sales: 700000, grants: 50000, other: 50000, finance: 0, total: 800000 } } }] });
     if (body.action === 'cap' && body.name === 'supply_chain') return j({ rows: [{ cached: true, at: '2026-10-28T08:00:00Z', error: null, agg: SUPPLY }] });
     if (body.action === 'cap' && body.name === 'next_decision') return j({ rows: [{ claim: 'לאשר את מחיר הפרויקט במרינה', project_name: 'מרינה' }], source: 'recommendation' });
     if (body.action === 'cap') return j({ rows: [], source: '' });
@@ -77,7 +80,7 @@ for (const [w, h] of [[1440, 900], [1600, 900]]) {
   ok(`${tag}: the body opens on the official pace — working days first, calendar as reference (decision 164)`, await page.$eval('#kpiCard', (x) => /ימי עבודה 3\/21 · קלנדרי 5\/31/.test(x.innerText.replace(/\s+/g, ' '))));
   let tiles = await tileText(page);
   const T = (key) => tiles.find((t) => t.key === key) || { text: '', cls: '', open: '' };
-  ok(`${tag}: CEO Cockpit B — the year leads, then twelve cards and נתונים נוספים, all folded`, tiles.map((t) => t.key).join(',') === 'year,sales,forecast,gap,cover,pbt,cash,receivables,quotes,backlog,unbilled_due,value,more' && tiles.every((t) => t.open === 'false'), JSON.stringify(tiles.map((t) => t.key + ':' + t.open)));
+  ok(`${tag}: CEO Cockpit B — the year leads, then thirteen cards and נתונים נוספים, all folded`, tiles.map((t) => t.key).filter(Boolean).join(',') === 'year,sales,forecast,gap,cover,pbt,income,cash,receivables,quotes,backlog,unbilled_due,value,more' && tiles.every((t) => !t.key || t.open === 'false'), JSON.stringify(tiles.map((t) => t.key + ':' + t.open)));
   ok(`${tag}: the year lead reads in one line — ₪8.47M of ₪12.47M · 68% · -10% · forecast ₪11.12M · gap ₪1.35M — drawn red, with the bar`, /₪8\.47M\s*מתוך ₪12\.47M 68% מהיעד · -10% מאשתקד תחזית לסוף השנה ₪11\.12M פער ₪1\.35M/.test(T('year').text) && /s-bad/.test(T('year').cls) && await page.$('#kpis .kpiLead .kpiBar .a') !== null, T('year').text);
   const rows = await page.$$eval('#kpis .kpiRow', (xs) => xs.map((x) => x.textContent.trim()));
   ok(`${tag}: the rows are David's order — החודש · רווחיות · מזומנים · מכירות, הזמנות וחיובים · מצפן השווי`, rows.join('|') === 'החודש · אוקטובר|רווחיות|מזומנים|מכירות, הזמנות וחיובים|מצפן השווי', rows.join('|'));
