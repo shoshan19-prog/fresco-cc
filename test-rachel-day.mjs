@@ -14,7 +14,8 @@ for (const vp of [{ width: 390, height: 780 }, { width: 1280, height: 860 }]) fo
   const T = `${vp.width}${has ? '' : ' no board'}`, ctx = await browser.newContext({ viewport: vp, locale: 'he-IL' }), page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const srv = { ok: true, day: 1, question: { id: 'q1', text: 'הוויברטור <img src=x onerror=boom()> הגיע?', why: 'ממנו תלויה היציקה.', options: ['הגיע', 'עוד לא'] }, answer: null,
-    topics: [{ id: 'intu', name: 'צבע מתנפח', state: '100 מתוך 120', why: 'א', stuck: 'ב', step: 'ג' }, { id: 'r4', name: 'R4', state: 'חדש', why: 'א', stuck: 'ב', step: 'להכין תערובות' }], today: { topic: null, result: null, note: '' } };
+    topics: [{ id: 'intu', name: 'צבע מתנפח', state: '100 מתוך 120', why: 'א', stuck: 'ב', step: 'ג' }, { id: 'r4', name: 'R4', state: 'חדש', why: 'א', stuck: 'ב', step: 'להכין תערובות' }], today: { topic: null, result: null, note: '' },
+    sheet: { title: 'התקדמות לדוגמה', asof: 'מדידה מ-1.1', lead: 'שורה', bars: [{ label: 'נמדדו', value: 10 }, { label: 'ביעד', value: 0 }], items: [{ name: 'דוגמה <img src=x>', value: '1.1–1.2', note: 'הערה', ok: false }], next: ['צעד ראשון'] } };
   let fail = false; const asked = [], acts = [];
   await page.route('**/functions/v1/**', async (route) => {
     const b = JSON.parse(route.request().postData() || '{}'); let status = 200, json = { ok: true, assistant_name: 'מיכל' };
@@ -52,12 +53,23 @@ for (const vp of [{ width: 390, height: 780 }, { width: 1280, height: 860 }]) fo
   ok(`${T}: the logo loads`, await page.evaluate(() => document.getElementById('frLogo').naturalWidth > 0));
   if (shots) await page.screenshot({ path: `${shots}/day-${vp.width}-picked.png` });
   await page.reload(); await page.waitForSelector('.tod b'); { const v = await page.inputValue('#dayNote'), w = await page.isVisible('text=המסך החדש שלך'); ok(`${T} C: a reload brings it back`, v === 'חסר מפזר' && !w, JSON.stringify([v, w])); }
-  await page.click('[data-d=change]'); await page.click('details:nth-of-type(1) summary'); await page.click('details[open] [data-d=pick]'); await page.waitForFunction(() => document.querySelector('.tod b')?.textContent === 'צבע מתנפח'); ok(`${T} C: the topic may change`, srv.today.topic === 'intu');
+  ok(`${T} G: the sheet is there, closed, and is text`, await page.locator('details.sheet').count() === 1 && !(await page.locator('details.sheet').getAttribute('open')) && await page.locator('.sheet img').count() === 0);
+  await page.click('.sheet summary'); ok(`${T} G: it opens, with its date, bars and steps`, await page.isVisible('text=מדידה מ-1.1') && await page.locator('.sheet .bar').count() === 2 && await page.isVisible('.sheet li'));
+  if (shots) await page.locator('details.sheet').screenshot({ path: `${shots}/sheet-${vp.width}.png` });
+  await page.click('[data-d=change]'); ok(`${T} G: it stays open when the page redraws`, await page.locator('details.sheet[open]').count() === 1); await page.click('.sheet summary'); await page.waitForTimeout(50); await page.click('details:nth-of-type(1) summary'); await page.click('details[open] [data-d=pick]'); await page.waitForFunction(() => document.querySelector('.tod b')?.textContent === 'צבע מתנפח'); ok(`${T} C: the topic may change`, srv.today.topic === 'intu');
   await page.click('text=אילו תיקונים במטריאה'); await page.waitForSelector('text=/^תשובה$/', { state: 'visible' });
   ok(`${T}: asking opens the conversation`, asked[0].includes('תיקונים') && await page.isVisible('#thread') && !(await page.isVisible('#dayBox')));
   await page.click('#tabDay'); ok(`${T}: and back to the day, no tabs over it`, !(await page.isVisible('#tabDay'))); ok(`${T}: and back to the day`, await page.isVisible('#dayBox .q'));
   ok(`${T} F: microphone, writing and files are there`, await page.isVisible('#mic') && await page.isVisible('#note') && await page.isVisible('#clip'));
   ok(`${T} F: no sideways overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); ok(`${T} errors`, !errors.length, errors.join());
   await ctx.close();
+}
+{ /* H. a code with the sheet alone: no question, no topics, the sheet open, and the chat one tap away */
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 780 }, locale: 'he-IL' })).newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('**/functions/v1/**', (route) => { const b = JSON.parse(route.request().postData() || '{}'); route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.day ? { ok: true, question: null, answer: null, topics: [], today: { topic: null, result: null, note: '' }, sheet: { title: 'התקדמות לדוגמה', asof: 'מ-1.1', lead: '', bars: [{ label: 'א', value: 3 }], items: [], next: [] } } : { ok: true, assistant_name: 'אלפא', conversation_id: 'c'.repeat(32), messages: [] }) }); });
+  await page.addInitScript(() => localStorage.setItem('lab_code', 'FR-TEST')); await page.goto(url); await page.waitForSelector('details.sheet[open]');
+  ok('H: the sheet alone', await page.locator('.q').count() === 0 && !(await page.isVisible('text=על מה עובדים היום')) && !(await page.isVisible('text=שאלה אחת מדוד')));
+  if (shots) await page.screenshot({ path: `${shots}/sheet-only.png` });
+  await page.click('[data-d=chat]'); ok('H: and the chat', await page.isVisible('#thread')); ok('H errors', !errors.length, errors.join());
 }
 await browser.close(); console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0);

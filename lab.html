@@ -15,6 +15,8 @@ header{display:flex;align-items:center;gap:10px;padding:10px 2px}
 .orb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a5c8ff,var(--acc));flex:none}
 h1{font-size:18px;margin:0}
 .sub{color:var(--dim);font-size:12px}
+/* the shared progress sheet: comes from the server under her code, none of it is in this file */
+#dayBox .bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 2.6em;gap:4px 10px;align-items:center;margin-top:8px;line-height:1.25}#dayBox .bar i{height:20px;background:#2f5560;min-width:2px}#dayBox .bar b{font-size:18px}#dayBox .sheet h3{font-size:17px;margin:18px 0 0}#dayBox .it{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}#dayBox .it div{display:flex;justify-content:space-between;gap:12px;font-weight:700}#dayBox .sheet ol{margin:6px 0 0;padding-inline-start:1.3em}#dayBox .sheet li{margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 #login{margin-top:18vh}
 #login input{width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid var(--line);
@@ -378,13 +380,13 @@ function stopMic(){
 /* ── HER DAY (David, 29.12 — "שהיא תנהל את הפיתוח") ──────────────────────
    The board comes from the server under HER code; nothing of it is in this file. A tap is shown as saved only when the
    server answered that it is. No board → no day → the page stays the chat it was. */
-let DAY=null,DAYMSG={},DAYBUSY=false,DAYPICK=false,DAYNOTE='',DAYPAINT=false;
+let DAY=null,DAYMSG={},DAYBUSY=false,DAYPICK=false,DAYNOTE='',DAYPAINT=false,SHEETOPEN=false;
 const MINERALS=['#8a2f27','#2f5560','#6b5a2c','#4b4f63','#5c3b4a'];
 function dayTab(v){const h=document.documentElement;h.classList.toggle('v-day',v==='day');h.classList.toggle('v-chat',v!=='day');
  if(v!=='day'){const th=document.getElementById('thread');th.scrollTop=th.scrollHeight;}}
 async function dayInit(){
  try{const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,day:{op:'get'}});
-  if(status!==200||!json||!json.ok||!Array.isArray(json.topics)||!(json.topics.length||json.question))return;
+  if(status!==200||!json||!json.ok||!Array.isArray(json.topics)||!(json.topics.length||json.question||json.sheet))return;
   DAY=json;DAYNOTE=(json.today&&json.today.note)||'';document.documentElement.classList.add('day');
   document.querySelector('meta[name=theme-color]').content='#ffffff';dayTab('day');dayDraw();
  }catch(e){/* the chat still works without the day */}
@@ -401,12 +403,18 @@ async function dayAct(act,where){
 }
 function daySay(k){const m=DAYMSG[k];return '<p class="say'+(m&&m[1]?' bad':'')+'" role="status">'+esc(m?m[0]:'')+'</p>';}
 function dayAsk(t){const ta=document.getElementById('note');ta.value=t;ta.focus();ta.setSelectionRange(t.length,t.length);}
+function daySheet(s,open){
+ const max=Math.max(1,...s.bars.map(b=>b.value));
+ return '<h2>'+esc(s.title)+'</h2>'+(s.lead?'<p>'+esc(s.lead)+'</p>':'')+'<details class="sheet"'+(open||SHEETOPEN?' open':'')+'><summary><b>איפה עומדים ומה הלאה</b><span class="dimt">'+esc(s.asof)+'</span></summary>'
+  +s.bars.map(b=>'<div class="bar"><span>'+esc(b.label)+'</span><i style="width:'+Math.round(b.value/max*100)+'%"></i><b>'+b.value+'</b></div>').join('')
+  +(s.items.length?'<h3>הגוונים שמובילים את הדרך</h3>'+s.items.map(i=>'<div class="it"><div><span>'+esc(i.name)+'</span><bdi>'+esc(i.value)+'</bdi></div>'+(i.note?'<p>'+esc(i.note)+'</p>':'')+'</div>').join(''):'')
+  +(s.next.length?'<h3>הצעדים הבאים, לפי הסדר</h3><ol>'+s.next.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ol>':'')+'</details>';}
 function dayDraw(){
  const box=document.getElementById('dayBox'),d=DAY,td=d.today||{},top=box.scrollTop;
  const cur=d.topics.find(t=>t.id===td.topic),q=d.question,a=d.answer;
  let h='';
  let seen='1';try{seen=localStorage.getItem('lab_day_seen')||'';}catch(e){}
- if(!seen)h+='<div class="tod" style="margin:0 0 14px"><p>המסך החדש שלך. למעלה שאלה אחת מדוד, ועונים בלחיצה. מתחתיה את בוחרת נושא אחד ליום, ובסוף היום מסמנת מה יצא. למטה אפשר לדבר עם העוזרת או לכתוב לה.</p><button type="button" class="lnk" data-d="seen">הבנתי</button></div>';
+ if(!seen)h+='<div class="tod" style="margin:0 0 14px"><p>המסך החדש שלך. '+(q&&d.topics.length?'למעלה שאלה אחת מדוד, ועונים בלחיצה. מתחתיה את בוחרת נושא אחד ליום, ובסוף היום מסמנת מה יצא. ':'')+(d.sheet?'כאן רואים את '+esc(d.sheet.title)+'. ':'')+'למטה אפשר לדבר עם העוזרת או לכתוב לה.</p><button type="button" class="lnk" data-d="seen">הבנתי</button></div>';
  if(q){h+='<div class="q"><h2>דוד שואל</h2><p class="qt">'+esc(q.text)+'</p>'+(q.why?'<p class="dimt">'+esc(q.why)+'</p>':'')+'<div class="op">'
   +q.options.map((o,i)=>'<button type="button" data-d="ans" data-i="'+i+'" aria-pressed="'+!!(a&&a.text===o)+'">'+esc(o)+'</button>').join('')
   +'<button type="button" data-d="own" aria-pressed="'+!!(a&&!a.option)+'">תשובה במילים שלי</button></div>'
@@ -421,10 +429,12 @@ function dayDraw(){
    +d.topics.map((t,i)=>'<details name="tp"'+((cur?t.id===cur.id:i===0)?' open':'')+'><summary><b>'+esc(t.name)+'</b><span class="dimt">'+esc(t.state)+'</span></summary><dl>'
     +[['למה עכשיו',t.why],['מה תקוע',t.stuck],['הצעד להיום',t.step]].filter(x=>x[1]).map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('')
     +'</dl><button type="button" class="go" data-d="pick" data-i="'+esc(t.id)+'">זה הנושא שלי היום</button></details>').join('')+daySay('pick');}
+ if(d.sheet)h+=daySheet(d.sheet,!d.topics.length);
  const on=cur?' ל'+cur.name:'';
  h+='<h2>לבקש מהעוזרת</h2><div class="op">'+['תכיני לי דף ניסוי'+on,'מצאי לי ספק בארץ ל','אילו תיקונים במטריאה מחכים לבדיקה שלי?','יש בעיה במטריאה: '].map(x=>'<button type="button" data-d="ask" data-i="'+esc(x)+'">'+esc(x.replace(/( ל|: )$/,''))+'</button>').join('')+'</div><button type="button" class="lnk" data-d="chat">לשיחות הקודמות עם העוזרת</button>';
  box.innerHTML=h;box.scrollTop=top;DAYPAINT=false;
 }
+document.getElementById('dayBox').addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('.sheet'))SHEETOPEN=e.target.open;},true);
 document.getElementById('dayBox').addEventListener('input',e=>{if(e.target.id==='dayNote')DAYNOTE=e.target.value;});
 document.getElementById('dayBox').addEventListener('click',async e=>{
  const b=e.target.closest('button[data-d]');if(!b||DAYBUSY)return;const k=b.dataset.d,i=b.dataset.i;
