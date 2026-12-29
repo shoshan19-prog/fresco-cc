@@ -67,6 +67,7 @@ html.day #dayTabs{display:flex;gap:8px;padding:4px 0 8px}
 html.day.v-day #dayBox{display:block;flex:1;overflow-y:auto;padding-bottom:16px;-webkit-overflow-scrolling:touch}
 html.day.v-day #thread{display:none}
 html.day #composer #clip,html.day #composer #send{background:var(--bg);color:var(--txt);border:1px solid var(--txt)}html.day #composer textarea{background:var(--bg);border-color:var(--txt)}
+#frLogo{display:none}html.day #frLogo{display:block;height:34px;width:auto;margin-inline-start:auto}
 html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{border-color:var(--line)}
 #dayTabs button{flex:1;min-height:44px;border:1px solid var(--txt);background:none;color:var(--txt);font:inherit;font-weight:600}
 #dayTabs button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
@@ -80,7 +81,14 @@ html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{borde
 #dayBox summary{cursor:pointer;padding:13px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}#dayBox summary b{font-size:18px}
 #dayBox dl{margin:0}#dayBox dt{font-weight:700;margin-top:6px}#dayBox dd{margin:0}
 #dayBox .go{display:block;width:100%;min-height:48px;margin-top:14px;border:0;background:var(--acc);color:#fff;font-weight:700}
-#dayBox .tod{background:var(--card);padding:16px;margin-top:18px}#dayBox .tod b{display:block;font-size:30px;line-height:1.15}
+#dayBox .tod{background:var(--card);padding:16px;margin-top:18px}/* the wall: the topic she picks is painted on, once, in a mineral shade; a finished day dries into it */
+#dayBox .wall{position:relative;isolation:isolate;padding:22px 18px;background:#e9e6df;color:#fff;overflow:hidden}
+#dayBox .wall::before{content:"";position:absolute;inset:-6px;z-index:-1;background:var(--mineral,#7a2a24) repeating-linear-gradient(3deg,rgba(255,255,255,.07) 0 2px,transparent 2px 7px,rgba(0,0,0,.05) 7px 9px,transparent 9px 14px);filter:url(#rough)}
+#dayBox .wall.paint::before{animation:roll 1.1s cubic-bezier(.3,.1,.2,1) both}
+@keyframes roll{0%{clip-path:inset(0 0 66% 100%)}33%{clip-path:inset(0 0 66% 0)}34%{clip-path:polygon(0 0,100% 0,100% 34%,0 34%)}66%{clip-path:polygon(0 0,100% 0,100% 67%,0 67%)}100%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+#dayBox .wall.paint>*{animation:rise .4s .7s both}@keyframes rise{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#dayBox .wall.paint::before,#dayBox .wall.paint>*{animation:none}}
+#dayBox .tod b{display:block;font-size:30px;line-height:1.15}
 #dayBox .lnk{border:0;background:none;text-decoration:underline;min-height:44px;padding:0}
 #dayBox .say{margin-top:10px;font-weight:600}#dayBox .say.bad{color:var(--acc)}
 #dayBox textarea{width:100%;min-height:70px;margin-top:12px;padding:12px;border:1px solid var(--txt);border-radius:0;font:inherit;font-size:16px;background:var(--bg);color:var(--txt)}
@@ -104,10 +112,11 @@ html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{borde
 
 <div id="app">
  <header><span class="orb"></span><div><h1>עוזרת המעבדה</h1>
-  <div class="sub" id="sub">העוזרת · מחוברת</div></div></header>
+  <div class="sub" id="sub">העוזרת · מחוברת</div></div><img id="frLogo" src="fresco-logo.png" alt="Fresco"></header>
  <div id="privBar" role="status" aria-live="polite"><span id="privTxt">השיחות כאן הן שיחות עבודה והן גלויות להנהלה. לשאלה שאינה מקצועית — הפעילו מצב פרטי: מה שנשאל בו לא יוצג.</span><button id="privBtn" type="button" aria-pressed="false" onclick="togglePrivate()">מצב פרטי</button></div>
  <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">היום</button><button type="button" id="tabChat" onclick="dayTab('chat')">השיחה</button></div>
  <section id="dayBox" aria-label="היום שלי"></section>
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></svg>
  <main id="thread"><p class="empty">שאלי אותי על ניסויים, מדידות, חומרים והכרעות במטריאה — או ספרי לי מה לא עובד במטריאה, ונדייק יחד בקשת תיקון.</p>
  <div id="chips"><button data-q="יש בעיה במטריאה: ">דווחי על בעיה במטריאה</button><button data-q="מה הסטטוס של הבקשות שלי?">הבקשות שלי</button><button data-q="מה הניסויים האחרונים בפרויקט ">ניסויים בפרויקט</button><button data-q="מה ידוע במטריאה על החומר ">חומר במטריאה</button><button data-q="מה הוכרע בניסוי ">הכרעת ניסוי</button></div></main>
  <div id="attachBar"></div>
@@ -400,7 +409,8 @@ function stopMic(){
 /* ── HER DAY (David, 29.12 — "שהיא תנהל את הפיתוח") ──────────────────────
    The board comes from the server under HER code; nothing of it is in this file. A tap is shown as saved only when the
    server answered that it is. No board → no day → the page stays the chat it was. */
-let DAY=null,DAYMSG={},DAYBUSY=false,DAYPICK=false,DAYNOTE='';
+let DAY=null,DAYMSG={},DAYBUSY=false,DAYPICK=false,DAYNOTE='',DAYPAINT=false;
+const MINERALS=['#8a2f27','#2f5560','#6b5a2c','#4b4f63','#5c3b4a'];
 function dayTab(v){const h=document.documentElement;h.classList.toggle('v-day',v==='day');h.classList.toggle('v-chat',v!=='day');
  document.getElementById('tabDay').setAttribute('aria-pressed',v==='day');document.getElementById('tabChat').setAttribute('aria-pressed',v!=='day');
  if(v!=='day'){const th=document.getElementById('thread');th.scrollTop=th.scrollHeight;}}
@@ -435,7 +445,7 @@ function dayDraw(){
   +(DAYMSG.own?'<textarea id="ownTxt" aria-label="התשובה שלך" maxlength="600"></textarea><button type="button" class="go" data-d="ownsend">שליחה לדוד</button>':'')
   +(a&&!a.option?'<p style="margin-top:10px">ענית: '+esc(a.text)+'</p>':'')+daySay('q')+'</div>';}
  if(cur&&!DAYPICK){
-  h+='<div class="tod"><p>הנושא של היום</p><b>'+esc(cur.name)+'</b>'+(cur.step?'<p style="margin-top:8px">'+esc(cur.step)+'</p>':'')+'<button type="button" class="lnk" data-d="change">להחליף נושא</button></div>'
+  h+='<div class="tod wall'+(DAYPAINT?' paint':'')+'" style="--mineral:'+MINERALS[Math.max(0,d.topics.indexOf(cur))%MINERALS.length]+'"><p>הנושא של היום</p><b>'+esc(cur.name)+'</b>'+(cur.step?'<p style="margin-top:8px">'+esc(cur.step)+'</p>':'')+'<button type="button" class="lnk" data-d="change">להחליף נושא</button></div>'
    +'<h2>מה יצא היום?</h2><div class="op">'+[['moved','התקדם'],['failed','לא עבד'],['stuck','נתקעתי']].map(r=>'<button type="button" data-d="res" data-i="'+r[0]+'" aria-pressed="'+(td.result===r[0])+'">'+r[1]+'</button>').join('')+'</div>'
    +(td.result?'<textarea id="dayNote" aria-label="מה קרה" maxlength="600" placeholder="'+(td.result==='stuck'?'מה חסר כדי להמשיך?':'במשפט אחד, מה קרה?')+'">'+esc(DAYNOTE)+'</textarea><button type="button" class="go" data-d="note">שמירה</button>':'')+daySay('day');
  }else if(d.topics.length){
@@ -445,7 +455,7 @@ function dayDraw(){
     +'</dl><button type="button" class="go" data-d="pick" data-i="'+esc(t.id)+'">זה הנושא שלי היום</button></details>').join('')+daySay('pick');}
  const on=cur?' ל'+cur.name:'';
  h+='<h2>לבקש מהעוזרת</h2><div class="op">'+['תכיני לי דף ניסוי'+on,'מצאי לי ספק בארץ ל','אילו תיקונים במטריאה מחכים לבדיקה שלי?','יש בעיה במטריאה: '].map(x=>'<button type="button" data-d="ask" data-i="'+esc(x)+'">'+esc(x.replace(/( ל|: )$/,''))+'</button>').join('')+'</div>';
- box.innerHTML=h;box.scrollTop=top;
+ box.innerHTML=h;box.scrollTop=top;DAYPAINT=false;
 }
 document.getElementById('dayBox').addEventListener('input',e=>{if(e.target.id==='dayNote')DAYNOTE=e.target.value;});
 document.getElementById('dayBox').addEventListener('click',async e=>{
@@ -455,7 +465,7 @@ document.getElementById('dayBox').addEventListener('click',async e=>{
  else if(k==='own'){DAYMSG={own:['']};dayDraw();document.getElementById('ownTxt').focus();}
  else if(k==='ownsend'){const v=document.getElementById('ownTxt').value.trim();if(!v)return;
   if(!await dayAct({op:'answer',question_id:DAY.question.id,text:v},'q')){DAYMSG.own=[''];dayDraw();document.getElementById('ownTxt').value=v;}}
- else if(k==='pick'){DAYPICK=false;if(await dayAct({op:'pick',topic:i},'pick')){DAYNOTE=DAY.today.note||'';dayDraw();}}
+ else if(k==='pick'){DAYPICK=false;if(await dayAct({op:'pick',topic:i},'pick')){DAYNOTE=DAY.today.note||'';DAYPAINT=true;dayDraw();const w=document.querySelector('#dayBox .wall');if(w)w.scrollIntoView({block:'nearest'});}}
  else if(k==='change'){DAYPICK=true;DAYMSG={};dayDraw();}
  else if(k==='res')dayAct({op:'result',result:i},'day');
  else if(k==='note')dayAct({op:'result',result:DAY.today.result,note:DAYNOTE},'day');

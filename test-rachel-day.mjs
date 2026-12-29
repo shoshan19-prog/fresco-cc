@@ -5,7 +5,7 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http'; import { readFileSync } from 'node:fs';
-const http = createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(readFileSync(fileURLToPath(new URL('./lab.html', import.meta.url)))); }).listen(0);
+const http = createServer((q, r) => { if (q.url.endsWith('.png')) return r.end(readFileSync(new URL('./fresco-logo.png', import.meta.url))); r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(readFileSync(fileURLToPath(new URL('./lab.html', import.meta.url)))); }).listen(0);
 const url = `http://127.0.0.1:${http.address().port}/lab.html`;
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
 let bad = 0, n = 0; const ok = (l, c, x) => { n++; if (!c) { bad++; console.log('FAIL', l, x ?? ''); } };
@@ -49,6 +49,7 @@ for (const vp of [{ width: 390, height: 780 }, { width: 1280, height: 860 }]) fo
   ok(`${T} C: the second topic, her choice`, srv.today.topic === 'r4' && (await page.textContent('.tod b')) === 'R4');
   await page.click('[data-d=res][data-i=stuck]'); await page.fill('#dayNote', 'חסר מפזר'); await page.click('[data-d=note]'); await page.waitForFunction(() => /נשמר/.test(document.getElementById('dayBox').textContent));
   ok(`${T} C: stuck, with the reason`, srv.today.result === 'stuck' && srv.today.note === 'חסר מפזר');
+  ok(`${T}: the logo loads`, await page.evaluate(() => document.getElementById('frLogo').naturalWidth > 0));
   if (shots) await page.screenshot({ path: `${shots}/day-${vp.width}-picked.png` });
   await page.reload(); await page.waitForSelector('.tod b'); { const v = await page.inputValue('#dayNote'), w = await page.isVisible('text=המסך החדש שלך'); ok(`${T} C: a reload brings it back`, v === 'חסר מפזר' && !w, JSON.stringify([v, w])); }
   await page.click('[data-d=change]'); await page.click('details:nth-of-type(1) summary'); await page.click('details[open] [data-d=pick]'); await page.waitForFunction(() => document.querySelector('.tod b')?.textContent === 'צבע מתנפח'); ok(`${T} C: the topic may change`, srv.today.topic === 'intu');
