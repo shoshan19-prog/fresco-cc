@@ -55,7 +55,7 @@ for (const vp of [{ width: 390, height: 780 }, { width: 1280, height: 860 }]) fo
   await page.click('[data-d=change]'); await page.click('details:nth-of-type(1) summary'); await page.click('details[open] [data-d=pick]'); await page.waitForFunction(() => document.querySelector('.tod b')?.textContent === 'צבע מתנפח'); ok(`${T} C: the topic may change`, srv.today.topic === 'intu');
   await page.click('text=אילו תיקונים במטריאה'); await page.waitForSelector('text=/^תשובה$/', { state: 'visible' });
   ok(`${T}: asking opens the conversation`, asked[0].includes('תיקונים') && await page.isVisible('#thread') && !(await page.isVisible('#dayBox')));
-  await page.click('#tabDay'); ok(`${T}: and back to the day`, await page.isVisible('#dayBox .q'));
+  await page.click('#tabDay'); ok(`${T}: and back to the day, no tabs over it`, !(await page.isVisible('#tabDay'))); ok(`${T}: and back to the day`, await page.isVisible('#dayBox .q'));
   ok(`${T} F: microphone, writing and files are there`, await page.isVisible('#mic') && await page.isVisible('#note') && await page.isVisible('#clip'));
   ok(`${T} F: no sideways overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); ok(`${T} errors`, !errors.length, errors.join());
   await ctx.close();
