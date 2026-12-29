@@ -1,7 +1,5 @@
 // THE ASSISTANTS' BOARD + PRIVATE MODE (David, 4.12).
-//   A. every assistant screen says the conversation is visible to management, and offers private mode;
-//   B. the switch shows "private" only when the server confirmed it — a failed switch never looks as if it worked;
-//   C. a reload reads the state back from the server;
+//   A. every assistant screen says the conversation is visible to management; the private switch was removed 29.12 (never used);
 //   D. the Command Center opens the board from the team block and prints questions with answers;
 //   E. private questions are a count, answers from before the disclosure are named as hidden;
 //   F. nothing overflows sideways on a phone.
@@ -33,28 +31,8 @@ for (const [file, key] of [['lab.html', 'lab_code'], ['orna.html', 'orna_code'],
   await page.addInitScript((k) => localStorage.setItem(k, 'FR-TEST'), key);
   await page.goto(url(file));
   await page.waitForSelector('#app', { state: 'visible', timeout: 5000 });
-  await page.waitForFunction(() => document.getElementById('privTxt').textContent.includes('מהשרת'), null, { timeout: 5000 }).catch(() => {});
-  const txt = () => page.textContent('#privTxt');
-  ok(`${file} A: the bar is visible and carries the server's disclosure text`, await page.isVisible('#privBar') && (await txt()).includes('טקסט גילוי מהשרת'), await txt());
-  ok(`${file} A: private mode starts off`, (await page.getAttribute('#privBtn', 'aria-pressed')) === 'false' && !(await page.evaluate(() => document.getElementById('privBar').classList.contains('on'))));
-
-  srv.fail = true; await page.click('#privBtn'); await page.waitForFunction(() => !document.getElementById('privBtn').disabled);
-  ok(`${file} B: a switch the server refused stays OFF and says the conversation is still visible`,
-    (await page.getAttribute('#privBtn', 'aria-pressed')) === 'false' && /עדיין גלויה/.test(await txt()), await txt());
-
-  srv.fail = false; await page.click('#privBtn'); await page.waitForFunction(() => document.getElementById('privBar').classList.contains('on'));
-  ok(`${file} B: confirmed by the server — private is on, and the bar says so`, srv.private === true && /מצב פרטי פעיל/.test(await txt()) && (await page.getAttribute('#privBtn', 'aria-pressed')) === 'true');
-  if (shots && file === 'lab.html') await page.screenshot({ path: `${shots}/assistant-private-on.png` });
-
-  await page.reload(); await page.waitForSelector('#app', { state: 'visible' });
-  await page.waitForFunction(() => document.getElementById('privBar').classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
-  ok(`${file} C: after a reload the state comes back from the server`, await page.evaluate(() => document.getElementById('privBar').classList.contains('on')));
-
-  srv.fail = true; await page.click('#privBtn'); await page.waitForFunction(() => !document.getElementById('privBtn').disabled);
-  ok(`${file} B: a failed switch-off stays private`, await page.evaluate(() => document.getElementById('privBar').classList.contains('on')) && /עדיין פעיל/.test(await txt()), await txt());
-  srv.fail = false; await page.click('#privBtn'); await page.waitForFunction(() => !document.getElementById('privBar').classList.contains('on'));
-  ok(`${file} B: back to work — off, and the disclosure text returns`, srv.private === false && /גלויות להנהלה/.test(await txt()), await txt());
-  if (shots && file === 'lab.html') await page.screenshot({ path: `${shots}/assistant-private-off.png` });
+  ok(`${file} A: the page says the conversation is visible to management, and has no private switch (David, 29.12)`, /גלויות להנהלה/.test(await page.textContent('#visNote')) && await page.isVisible('#visNote') && await page.locator('#privBtn, #privBar').count() === 0);
+  ok(`${file} A: nothing asks the server to mark it private`, srv.sets.length === 0);
   ok(`${file} F: no sideways overflow on a phone`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(`${file}: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();

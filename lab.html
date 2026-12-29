@@ -52,25 +52,18 @@ h1{font-size:18px;margin:0}
 .att.err{border-color:#c0392b}
 .att .x{background:none;border:0;color:var(--dim);font-size:14px;padding:0 2px;margin:0;width:auto}
 #composer.drag{outline:2px dashed var(--acc);outline-offset:4px;border-radius:12px}
-/* PRIVATE MODE + DISCLOSURE (David, 4.12) — the conversation is visible to management, and private is hers to switch on */
-#privBar{display:flex;align-items:center;gap:8px;padding:7px 10px;margin:0 0 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;color:var(--dim);line-height:1.45}
-#privBar span{flex:1;min-width:0}
-#privBar button{flex:none;min-height:36px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--txt);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
-#privBar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#privBar button:disabled{opacity:.55;cursor:default}
-#privBar.on{border-color:#d9a13b;background:rgba(217,161,59,.14);color:var(--txt)}
-#privBar.on button{background:#d9a13b;border-color:#d9a13b;color:#1b1405;font-weight:600}
+/* the conversation is visible to management, and the page says so (David, 29.12: the private switch is gone - never used, and it stood above her work) */
+#visNote{margin:0;padding:0 2px max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:12.5px;text-align:center}
 /* HER DAY (David, 29.12): light, one question, one topic she picks. Only when the server has a board for this code; otherwise the page is the chat. */
 html.day{--bg:#fff;--card:#f3f3f1;--line:#d5d5d1;--txt:#151515;--dim:#5d5d5d;--acc:#c4161c;--accSoft:#ececea}
 #dayBox,#dayTabs{display:none}
-html.day #dayTabs{display:flex;gap:8px;padding:4px 0 8px}
+html.day.v-chat #dayTabs{display:flex;padding:4px 0 8px}
 html.day.v-day #dayBox{display:block;flex:1;overflow-y:auto;padding-bottom:16px;-webkit-overflow-scrolling:touch}
 html.day.v-day #thread{display:none}
 html.day #composer #clip,html.day #composer #send{background:var(--bg);color:var(--txt);border:1px solid var(--txt)}html.day #composer textarea{background:var(--bg);border-color:var(--txt)}
 #frLogo{display:none}html.day #frLogo{display:block;height:34px;width:auto;margin-inline-start:auto}
 html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{border-color:var(--line)}
 #dayTabs button{flex:1;min-height:44px;border:1px solid var(--txt);background:none;color:var(--txt);font:inherit;font-weight:600}
-#dayTabs button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
 #dayBox h2{font-size:20px;margin:22px 0 2px}#dayBox p{margin:0}#dayBox .dimt{color:var(--dim)}
 #dayBox button{font:inherit;color:inherit;cursor:pointer}
 #dayBox .q{border:2px solid var(--acc);padding:14px}#dayBox .q h2{margin:0;font-size:16px;color:var(--acc)}#dayBox .qt{font-size:21px;font-weight:700}
@@ -113,8 +106,7 @@ html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{borde
 <div id="app">
  <header><span class="orb"></span><div><h1>עוזרת המעבדה</h1>
   <div class="sub" id="sub">העוזרת · מחוברת</div></div><img id="frLogo" src="fresco-logo.png" alt="Fresco"></header>
- <div id="privBar" role="status" aria-live="polite"><span id="privTxt">השיחות כאן הן שיחות עבודה והן גלויות להנהלה. לשאלה שאינה מקצועית — הפעילו מצב פרטי: מה שנשאל בו לא יוצג.</span><button id="privBtn" type="button" aria-pressed="false" onclick="togglePrivate()">מצב פרטי</button></div>
- <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">היום</button><button type="button" id="tabChat" onclick="dayTab('chat')">השיחה</button></div>
+ <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">חזרה להיום שלי</button></div>
  <section id="dayBox" aria-label="היום שלי"></section>
  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></svg>
  <main id="thread"><p class="empty">שאלי אותי על ניסויים, מדידות, חומרים והכרעות במטריאה — או ספרי לי מה לא עובד במטריאה, ונדייק יחד בקשת תיקון.</p>
@@ -127,6 +119,7 @@ html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{borde
   <button id="mic" onclick="toggleMic()" title="דברי אליי">🎤</button>
   <button id="send" onclick="send()">שלח</button>
  </footer>
+ <p id="visNote">זה כלי עבודה, והשיחות כאן גלויות להנהלה.</p>
 </div>
 
 <script>
@@ -173,31 +166,7 @@ async function login(){
 function boot(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='flex';
- restore().then(privInit,privInit).then(dayInit,dayInit);
-}
-/* PRIVATE IS HERS TO SAY (David, 4.12). The bar always says the conversation is visible to management. The switch asks the
-   server and shows "private" ONLY when the server confirmed it — a switch that failed must never look as if it worked. */
-let PRIVATE=false;const PRIV_OFF_TXT=document.getElementById('privTxt').textContent;
-function paintPrivate(note){
- const bar=document.getElementById('privBar'),btn=document.getElementById('privBtn'),txt=document.getElementById('privTxt');
- bar.classList.toggle('on',PRIVATE);btn.setAttribute('aria-pressed',PRIVATE?'true':'false');
- btn.textContent=PRIVATE?'חזרה לשיחת עבודה':'מצב פרטי';
- txt.textContent=note||(PRIVATE?'מצב פרטי פעיל — מה שנשאל עכשיו לא יוצג להנהלה. בסיום, חזרו לשיחת עבודה.':PRIV_OFF_TXT);
-}
-async function privInit(){
- try{const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,conversation_id:CONV||undefined,get_private:true});
-  if(status===200&&json&&json.ok){PRIVATE=json.private===true;if(json.disclosure_text&&!PRIVATE)document.getElementById('privTxt').textContent=String(json.disclosure_text);
-   paintPrivate(PRIVATE?'':document.getElementById('privTxt').textContent);}
- }catch(e){/* the bar's fixed text stays; private stays off until the server says otherwise */}
-}
-async function togglePrivate(){
- const btn=document.getElementById('privBtn'),want=!PRIVATE;btn.disabled=true;
- try{if(!CONV)await restore();
-  const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,conversation_id:CONV||undefined,set_private:want});
-  if(status===200&&json&&json.ok){PRIVATE=json.private===true;paintPrivate();}
-  else paintPrivate(want?'לא הצלחתי להפעיל מצב פרטי — השיחה עדיין גלויה. נסו שוב.':'לא הצלחתי לחזור לשיחת עבודה — המצב הפרטי עדיין פעיל. נסו שוב.');
- }catch(e){paintPrivate(want?'אין חיבור — מצב פרטי לא הופעל, השיחה עדיין גלויה.':'אין חיבור — המצב הפרטי עדיין פעיל.');}
- btn.disabled=false;
+ restore().then(dayInit,dayInit);
 }
 /* the stored conversation comes back on every boot — the server's copy, not the tab's */
 async function restore(){
@@ -412,7 +381,6 @@ function stopMic(){
 let DAY=null,DAYMSG={},DAYBUSY=false,DAYPICK=false,DAYNOTE='',DAYPAINT=false;
 const MINERALS=['#8a2f27','#2f5560','#6b5a2c','#4b4f63','#5c3b4a'];
 function dayTab(v){const h=document.documentElement;h.classList.toggle('v-day',v==='day');h.classList.toggle('v-chat',v!=='day');
- document.getElementById('tabDay').setAttribute('aria-pressed',v==='day');document.getElementById('tabChat').setAttribute('aria-pressed',v!=='day');
  if(v!=='day'){const th=document.getElementById('thread');th.scrollTop=th.scrollHeight;}}
 async function dayInit(){
  try{const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,day:{op:'get'}});
@@ -454,7 +422,7 @@ function dayDraw(){
     +[['למה עכשיו',t.why],['מה תקוע',t.stuck],['הצעד להיום',t.step]].filter(x=>x[1]).map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('')
     +'</dl><button type="button" class="go" data-d="pick" data-i="'+esc(t.id)+'">זה הנושא שלי היום</button></details>').join('')+daySay('pick');}
  const on=cur?' ל'+cur.name:'';
- h+='<h2>לבקש מהעוזרת</h2><div class="op">'+['תכיני לי דף ניסוי'+on,'מצאי לי ספק בארץ ל','אילו תיקונים במטריאה מחכים לבדיקה שלי?','יש בעיה במטריאה: '].map(x=>'<button type="button" data-d="ask" data-i="'+esc(x)+'">'+esc(x.replace(/( ל|: )$/,''))+'</button>').join('')+'</div>';
+ h+='<h2>לבקש מהעוזרת</h2><div class="op">'+['תכיני לי דף ניסוי'+on,'מצאי לי ספק בארץ ל','אילו תיקונים במטריאה מחכים לבדיקה שלי?','יש בעיה במטריאה: '].map(x=>'<button type="button" data-d="ask" data-i="'+esc(x)+'">'+esc(x.replace(/( ל|: )$/,''))+'</button>').join('')+'</div><button type="button" class="lnk" data-d="chat">לשיחות הקודמות עם העוזרת</button>';
  box.innerHTML=h;box.scrollTop=top;DAYPAINT=false;
 }
 document.getElementById('dayBox').addEventListener('input',e=>{if(e.target.id==='dayNote')DAYNOTE=e.target.value;});
@@ -469,6 +437,7 @@ document.getElementById('dayBox').addEventListener('click',async e=>{
  else if(k==='change'){DAYPICK=true;DAYMSG={};dayDraw();}
  else if(k==='res')dayAct({op:'result',result:i},'day');
  else if(k==='note')dayAct({op:'result',result:DAY.today.result,note:DAYNOTE},'day');
+ else if(k==='chat')dayTab('chat');
  else if(k==='ask'){if(/( ל|: )$/.test(i)||i.startsWith('תכיני'))dayAsk(i+(i.startsWith('תכיני')?' ':''));else send(i);}
 });
 document.getElementById('note').addEventListener('keydown',ev=>{
