@@ -60,6 +60,31 @@ h1{font-size:18px;margin:0}
 #privBar button:disabled{opacity:.55;cursor:default}
 #privBar.on{border-color:#d9a13b;background:rgba(217,161,59,.14);color:var(--txt)}
 #privBar.on button{background:#d9a13b;border-color:#d9a13b;color:#1b1405;font-weight:600}
+/* HER DAY (David, 29.12): light, one question, one topic she picks. Only when the server has a board for this code; otherwise the page is the chat. */
+html.day{--bg:#fff;--card:#f3f3f1;--line:#d5d5d1;--txt:#151515;--dim:#5d5d5d;--acc:#c4161c;--accSoft:#ececea}
+#dayBox,#dayTabs{display:none}
+html.day #dayTabs{display:flex;gap:8px;padding:4px 0 8px}
+html.day.v-day #dayBox{display:block;flex:1;overflow-y:auto;padding-bottom:16px;-webkit-overflow-scrolling:touch}
+html.day.v-day #thread{display:none}
+html.day #composer #clip,html.day #composer #send{background:var(--bg);color:var(--txt);border:1px solid var(--txt)}html.day #composer textarea{background:var(--bg);border-color:var(--txt)}
+html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{border-color:var(--line)}
+#dayTabs button{flex:1;min-height:44px;border:1px solid var(--txt);background:none;color:var(--txt);font:inherit;font-weight:600}
+#dayTabs button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
+#dayBox h2{font-size:20px;margin:22px 0 2px}#dayBox p{margin:0}#dayBox .dimt{color:var(--dim)}
+#dayBox button{font:inherit;color:inherit;cursor:pointer}
+#dayBox .q{border:2px solid var(--acc);padding:14px}#dayBox .q h2{margin:0;font-size:16px;color:var(--acc)}#dayBox .qt{font-size:21px;font-weight:700}
+#dayBox .op{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#dayBox .op button{border:1px solid var(--txt);background:none;padding:9px 14px;min-height:44px}
+#dayBox .op button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
+#dayBox details{border:1px solid var(--line);margin-top:10px;padding:0 14px}#dayBox details[open]{border-color:var(--txt);padding-bottom:14px}
+#dayBox summary{cursor:pointer;padding:13px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}#dayBox summary b{font-size:18px}
+#dayBox dl{margin:0}#dayBox dt{font-weight:700;margin-top:6px}#dayBox dd{margin:0}
+#dayBox .go{display:block;width:100%;min-height:48px;margin-top:14px;border:0;background:var(--acc);color:#fff;font-weight:700}
+#dayBox .tod{background:var(--card);padding:16px;margin-top:18px}#dayBox .tod b{display:block;font-size:30px;line-height:1.15}
+#dayBox .lnk{border:0;background:none;text-decoration:underline;min-height:44px;padding:0}
+#dayBox .say{margin-top:10px;font-weight:600}#dayBox .say.bad{color:var(--acc)}
+#dayBox textarea{width:100%;min-height:70px;margin-top:12px;padding:12px;border:1px solid var(--txt);border-radius:0;font:inherit;font-size:16px;background:var(--bg);color:var(--txt)}
+#dayBox :focus-visible,#dayTabs :focus-visible{outline:3px solid #1b5fc4;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -81,6 +106,8 @@ h1{font-size:18px;margin:0}
  <header><span class="orb"></span><div><h1>עוזרת המעבדה</h1>
   <div class="sub" id="sub">העוזרת · מחוברת</div></div></header>
  <div id="privBar" role="status" aria-live="polite"><span id="privTxt">השיחות כאן הן שיחות עבודה והן גלויות להנהלה. לשאלה שאינה מקצועית — הפעילו מצב פרטי: מה שנשאל בו לא יוצג.</span><button id="privBtn" type="button" aria-pressed="false" onclick="togglePrivate()">מצב פרטי</button></div>
+ <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">היום</button><button type="button" id="tabChat" onclick="dayTab('chat')">השיחה</button></div>
+ <section id="dayBox" aria-label="היום שלי"></section>
  <main id="thread"><p class="empty">שאלי אותי על ניסויים, מדידות, חומרים והכרעות במטריאה — או ספרי לי מה לא עובד במטריאה, ונדייק יחד בקשת תיקון.</p>
  <div id="chips"><button data-q="יש בעיה במטריאה: ">דווחי על בעיה במטריאה</button><button data-q="מה הסטטוס של הבקשות שלי?">הבקשות שלי</button><button data-q="מה הניסויים האחרונים בפרויקט ">ניסויים בפרויקט</button><button data-q="מה ידוע במטריאה על החומר ">חומר במטריאה</button><button data-q="מה הוכרע בניסוי ">הכרעת ניסוי</button></div></main>
  <div id="attachBar"></div>
@@ -137,7 +164,7 @@ async function login(){
 function boot(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='flex';
- restore().then(privInit,privInit);
+ restore().then(privInit,privInit).then(dayInit,dayInit);
 }
 /* PRIVATE IS HERS TO SAY (David, 4.12). The bar always says the conversation is visible to management. The switch asks the
    server and shows "private" ONLY when the server confirmed it — a switch that failed must never look as if it worked. */
@@ -190,6 +217,7 @@ async function storeMine(text){
 }
 
 function bubble(role,text,meta){
+ if(DAY)dayTab('chat');   // anything said in the conversation is seen in the conversation
  const th=document.getElementById('thread');
  const e=th.querySelector('.empty');if(e)e.remove();
  const d=document.createElement('div');
@@ -369,6 +397,70 @@ function stopMic(){
  if(REC){try{REC.stop();}catch(e){}REC=null;}
  if(MEDIA&&MEDIA.state==='recording'){try{MEDIA.stop();}catch(e){}}
 }
+/* ── HER DAY (David, 29.12 — "שהיא תנהל את הפיתוח") ──────────────────────
+   The board comes from the server under HER code; nothing of it is in this file. A tap is shown as saved only when the
+   server answered that it is. No board → no day → the page stays the chat it was. */
+let DAY=null,DAYMSG={},DAYBUSY=false,DAYPICK=false,DAYNOTE='';
+function dayTab(v){const h=document.documentElement;h.classList.toggle('v-day',v==='day');h.classList.toggle('v-chat',v!=='day');
+ document.getElementById('tabDay').setAttribute('aria-pressed',v==='day');document.getElementById('tabChat').setAttribute('aria-pressed',v!=='day');
+ if(v!=='day'){const th=document.getElementById('thread');th.scrollTop=th.scrollHeight;}}
+async function dayInit(){
+ try{const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,day:{op:'get'}});
+  if(status!==200||!json||!json.ok||!Array.isArray(json.topics)||!(json.topics.length||json.question))return;
+  DAY=json;DAYNOTE=(json.today&&json.today.note)||'';document.documentElement.classList.add('day');
+  document.querySelector('meta[name=theme-color]').content='#ffffff';dayTab('day');dayDraw();
+ }catch(e){/* the chat still works without the day */}
+}
+async function dayAct(act,where){
+ if(DAYBUSY)return false;DAYBUSY=true;DAYMSG={};DAYMSG[where]=['שומרת…'];dayDraw();
+ let ok=false;
+ try{const {status,json}=await post(CC,{action:'chat_sync',device_id:DEVICE,day:act});
+  if(status===401){localStorage.removeItem('lab_code');location.reload();return false;}
+  if(status===200&&json&&json.ok&&json.topics){DAY=json;ok=true;DAYMSG[where]=[where==='q'?'נשמר. דוד יראה את התשובה.':'נשמר.'];}
+  else DAYMSG[where]=[(json&&json.reason)||'לא נשמר. נסי שוב.',1];
+ }catch(e){DAYMSG[where]=['אין חיבור, ולכן לא נשמר. נסי שוב.',1];}
+ DAYBUSY=false;dayDraw();return ok;
+}
+function daySay(k){const m=DAYMSG[k];return '<p class="say'+(m&&m[1]?' bad':'')+'" role="status">'+esc(m?m[0]:'')+'</p>';}
+function dayAsk(t){const ta=document.getElementById('note');ta.value=t;ta.focus();ta.setSelectionRange(t.length,t.length);}
+function dayDraw(){
+ const box=document.getElementById('dayBox'),d=DAY,td=d.today||{},top=box.scrollTop;
+ const cur=d.topics.find(t=>t.id===td.topic),q=d.question,a=d.answer;
+ let h='';
+ let seen='1';try{seen=localStorage.getItem('lab_day_seen')||'';}catch(e){}
+ if(!seen)h+='<div class="tod" style="margin:0 0 14px"><p>המסך החדש שלך. למעלה שאלה אחת מדוד, ועונים בלחיצה. מתחתיה את בוחרת נושא אחד ליום, ובסוף היום מסמנת מה יצא. למטה אפשר לדבר עם העוזרת או לכתוב לה.</p><button type="button" class="lnk" data-d="seen">הבנתי</button></div>';
+ if(q){h+='<div class="q"><h2>דוד שואל</h2><p class="qt">'+esc(q.text)+'</p>'+(q.why?'<p class="dimt">'+esc(q.why)+'</p>':'')+'<div class="op">'
+  +q.options.map((o,i)=>'<button type="button" data-d="ans" data-i="'+i+'" aria-pressed="'+!!(a&&a.text===o)+'">'+esc(o)+'</button>').join('')
+  +'<button type="button" data-d="own" aria-pressed="'+!!(a&&!a.option)+'">תשובה במילים שלי</button></div>'
+  +(DAYMSG.own?'<textarea id="ownTxt" aria-label="התשובה שלך" maxlength="600"></textarea><button type="button" class="go" data-d="ownsend">שליחה לדוד</button>':'')
+  +(a&&!a.option?'<p style="margin-top:10px">ענית: '+esc(a.text)+'</p>':'')+daySay('q')+'</div>';}
+ if(cur&&!DAYPICK){
+  h+='<div class="tod"><p>הנושא של היום</p><b>'+esc(cur.name)+'</b>'+(cur.step?'<p style="margin-top:8px">'+esc(cur.step)+'</p>':'')+'<button type="button" class="lnk" data-d="change">להחליף נושא</button></div>'
+   +'<h2>מה יצא היום?</h2><div class="op">'+[['moved','התקדם'],['failed','לא עבד'],['stuck','נתקעתי']].map(r=>'<button type="button" data-d="res" data-i="'+r[0]+'" aria-pressed="'+(td.result===r[0])+'">'+r[1]+'</button>').join('')+'</div>'
+   +(td.result?'<textarea id="dayNote" aria-label="מה קרה" maxlength="600" placeholder="'+(td.result==='stuck'?'מה חסר כדי להמשיך?':'במשפט אחד, מה קרה?')+'">'+esc(DAYNOTE)+'</textarea><button type="button" class="go" data-d="note">שמירה</button>':'')+daySay('day');
+ }else if(d.topics.length){
+  h+='<h2>על מה עובדים היום?</h2><p class="dimt">נושא אחד ליום. הסדר הוא הצעה, ואת מחליטה.</p>'
+   +d.topics.map((t,i)=>'<details name="tp"'+((cur?t.id===cur.id:i===0)?' open':'')+'><summary><b>'+esc(t.name)+'</b><span class="dimt">'+esc(t.state)+'</span></summary><dl>'
+    +[['למה עכשיו',t.why],['מה תקוע',t.stuck],['הצעד להיום',t.step]].filter(x=>x[1]).map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('')
+    +'</dl><button type="button" class="go" data-d="pick" data-i="'+esc(t.id)+'">זה הנושא שלי היום</button></details>').join('')+daySay('pick');}
+ const on=cur?' ל'+cur.name:'';
+ h+='<h2>לבקש מהעוזרת</h2><div class="op">'+['תכיני לי דף ניסוי'+on,'מצאי לי ספק בארץ ל','אילו תיקונים במטריאה מחכים לבדיקה שלי?','יש בעיה במטריאה: '].map(x=>'<button type="button" data-d="ask" data-i="'+esc(x)+'">'+esc(x.replace(/( ל|: )$/,''))+'</button>').join('')+'</div>';
+ box.innerHTML=h;box.scrollTop=top;
+}
+document.getElementById('dayBox').addEventListener('input',e=>{if(e.target.id==='dayNote')DAYNOTE=e.target.value;});
+document.getElementById('dayBox').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-d]');if(!b||DAYBUSY)return;const k=b.dataset.d,i=b.dataset.i;
+ if(k==='seen'){try{localStorage.setItem('lab_day_seen','1');}catch(x){}b.closest('.tod').remove();}
+ else if(k==='ans')dayAct({op:'answer',question_id:DAY.question.id,text:DAY.question.options[+i]},'q');
+ else if(k==='own'){DAYMSG={own:['']};dayDraw();document.getElementById('ownTxt').focus();}
+ else if(k==='ownsend'){const v=document.getElementById('ownTxt').value.trim();if(!v)return;
+  if(!await dayAct({op:'answer',question_id:DAY.question.id,text:v},'q')){DAYMSG.own=[''];dayDraw();document.getElementById('ownTxt').value=v;}}
+ else if(k==='pick'){DAYPICK=false;if(await dayAct({op:'pick',topic:i},'pick')){DAYNOTE=DAY.today.note||'';dayDraw();}}
+ else if(k==='change'){DAYPICK=true;DAYMSG={};dayDraw();}
+ else if(k==='res')dayAct({op:'result',result:i},'day');
+ else if(k==='note')dayAct({op:'result',result:DAY.today.result,note:DAYNOTE},'day');
+ else if(k==='ask'){if(/( ל|: )$/.test(i)||i.startsWith('תכיני'))dayAsk(i+(i.startsWith('תכיני')?' ':''));else send(i);}
+});
 document.getElementById('note').addEventListener('keydown',ev=>{
  if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();send();}});
 if(CODE){post(API,'{"action":"state"}').then(({status,json})=>{if(status>=200&&status<300){setName(json);boot();}
