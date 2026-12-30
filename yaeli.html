@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1117">
-<title>YAELI · אלפא</title>
+<title>יעלי</title>
 <style>
 :root{--bg:#0e1117;--card:#161b24;--line:#242a36;--txt:#e8ebf0;--dim:#8b93a3;--acc:#7c5cff;--accSoft:rgba(124,92,255,.16)}
 *{box-sizing:border-box}
@@ -43,6 +43,7 @@ h1{font-size:18px;margin:0}
 /* the conversation is visible to management, and the page says so (David, 29.12: the private switch is gone - never used, and it stood above her work) */
 #visNote{margin:0;padding:0 2px max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:12.5px;text-align:center}
 </style>
+<link rel="stylesheet" href="day.css">
 </head>
 <body>
 
@@ -52,7 +53,7 @@ h1{font-size:18px;margin:0}
      server-side, exactly like lia.html's login. -->
 
 <div id="login" class="card">
- <header><span class="orb"></span><div><h1>YAELI · אלפא</h1>
+ <header><span class="orb"></span><div><h1>יעלי</h1>
   <div class="sub">עוזרת ניידת · נתוני אמת דרך Fresco LIA</div></div></header>
  <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="קוד גישה">
  <button onclick="login()">כניסה</button>
@@ -60,17 +61,22 @@ h1{font-size:18px;margin:0}
 </div>
 
 <div id="app">
- <header><span class="orb"></span><div><h1>YAELI</h1>
-  <div class="sub" id="sub">אלפא · מחוברת</div></div></header>
+ <header><span class="orb"></span><div><h1>יעלי</h1>
+  <div class="sub" id="sub">העוזרת של אריק</div></div><img id="frLogo" src="fresco-logo.png" alt="Fresco"></header>
+ <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">חזרה להיום שלי</button></div>
+ <section id="dayBox" aria-label="היום שלי"></section>
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></svg>
  <main id="thread"><p class="empty">שאל אותי על מכירות, הזמנות, לקוחות — התשובות מנתוני אמת.</p></main>
  <footer id="composer">
-  <textarea id="note" rows="1" placeholder="שאל את YAELI…"></textarea>
-  <button id="mic" onclick="toggleMic()" title="דבר אל YAELI">🎤</button>
+  <textarea id="note" rows="1" placeholder="לכתוב ליעלי…"></textarea>
+  <button id="mic" onclick="toggleMic()" title="לדבר עם יעלי">🎤</button>
   <button id="send" onclick="send()">שלח</button>
  </footer>
  <p id="visNote">זה כלי עבודה, והשיחות כאן גלויות להנהלה.</p>
 </div>
 
+<script>window.DAYCFG={code:'yaeli_code',m:true,talk:'לדבר עם יעלי',asks:['מה סופק השבוע?','אילו הזמנות פתוחות?','מה מגיע מספקים השבוע?']};</script>
+<script src="day.js"></script>
 <script>
 const API='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/lia?api=1';
 const CC='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/command-center?api=1';
@@ -110,7 +116,7 @@ async function login(){
 function boot(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='flex';
- restore();
+ const day=()=>{if(typeof dayInit==='function')dayInit();};restore().then(day,day);
 }
 /* the stored conversation comes back on every boot — the server's copy, not the tab's */
 async function restore(){
@@ -139,6 +145,7 @@ async function storeMine(text){
 }
 
 function bubble(role,text,meta){
+ if(typeof DAY!=='undefined'&&DAY)dayTab('chat');   // anything said in the conversation is seen in the conversation
  const th=document.getElementById('thread');
  const e=th.querySelector('.empty');if(e)e.remove();
  const d=document.createElement('div');
@@ -162,6 +169,7 @@ async function send(text){
  const t=String(text!==undefined?text:ta.value).trim();if(!t)return;
  if(text===undefined)ta.value='';
  bubble('me',t);
+ const byVoice=VOICE;VOICE=false;
  const w=bubble('her','חושבת…');
  INFLIGHT++;
  try{
@@ -185,7 +193,7 @@ async function send(text){
   const r=json||{};
   const ans=String(r.answer||r.text||'לא התקבלה תשובה.');
   const src=(r.sources||[]).length;
-  fillBubble(w,ans,src?('מקורות: '+src):null);
+  fillBubble(w,ans,src?('מקורות: '+src):null);if(byVoice)sayOut(ans);
   HIST.push({q:t,a:ans});if(HIST.length>12)HIST=HIST.slice(-12);
  }catch(e){
   fillBubble(w,'לא הצלחתי להגיע למערכת ('+(e&&e.message||'רשת')+') — נסה שוב.');
@@ -200,15 +208,22 @@ async function send(text){
    Whisper and keeps nothing. Either way the words land as a normal question
    and are sent — a talk, not a form. */
 let REC=null,MEDIA=null,CHUNKS=[],MICON=false;
+/* ARIK TALKS (30.12): what he asks by voice is also read to him. The first tap unlocks sound on an iPhone; a phone with no
+   Hebrew voice simply shows the text. */
+let VOICE=false;
+function hush(){try{speechSynthesis.cancel();}catch(e){}}
+function unlockVoice(){try{hush();speechSynthesis.getVoices();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}
+function sayOut(t){try{hush();const vs=speechSynthesis.getVoices(),v=vs.find(x=>/^(he|iw)/i.test(x.lang));if(vs.length&&!v)return;
+ const u=new SpeechSynthesisUtterance(String(t).replace(/https?:\S+/g,'').replace(/[*#_`]/g,''));u.lang='he-IL';if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
 function micBtn(){return document.getElementById('mic');}
 function setRec(on){MICON=on;micBtn().classList.toggle('rec',on);micBtn().textContent=on?'■':'🎤';}
-function toggleMic(){MICON?stopMic():startMic();}
+function toggleMic(){if(!MICON)unlockVoice();MICON?stopMic():startMic();}
 function startMic(){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(SR){
   REC=new SR();REC.lang='he-IL';REC.interimResults=false;REC.maxAlternatives=1;
   REC.onresult=ev=>{const t=(ev.results[0]&&ev.results[0][0]&&ev.results[0][0].transcript||'').trim();
-   setRec(false);if(t)send(t);};
+   setRec(false);if(t){VOICE=true;send(t);}};
   REC.onerror=()=>{setRec(false);recFallback();};
   REC.onend=()=>{if(MICON)setRec(false);};
   try{REC.start();setRec(true);return;}catch(e){/* fall through */}
@@ -235,7 +250,7 @@ async function recFallback(){
     const j=await r.json().catch(()=>null);
     w.remove();
     const t=(j&&j.text||'').trim();
-    if(t)send(t);
+    if(t){VOICE=true;send(t);}
     else bubble('her',(j&&j.message)||'לא זיהיתי דיבור — נסה שוב קרוב יותר למיקרופון.');
    }catch(e){w.remove();bubble('her','התמלול לא הצליח ('+(e&&e.message||'רשת')+').');}
   };
