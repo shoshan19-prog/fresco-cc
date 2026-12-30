@@ -137,7 +137,7 @@ async function login(){
 function boot(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='flex';
- restore().then(dayInit,dayInit);
+ const day=()=>{if(typeof dayInit==='function')dayInit();};restore().then(day,day);
 }
 /* the stored conversation comes back on every boot — the server's copy, not the tab's */
 async function restore(){
@@ -166,7 +166,7 @@ async function storeMine(text){
 }
 
 function bubble(role,text,meta){
- if(DAY)dayTab('chat');   // anything said in the conversation is seen in the conversation
+ if(typeof DAY!=='undefined'&&DAY)dayTab('chat');   // anything said in the conversation is seen in the conversation
  const th=document.getElementById('thread');
  const e=th.querySelector('.empty');if(e)e.remove();
  const d=document.createElement('div');

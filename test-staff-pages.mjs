@@ -10,7 +10,7 @@ const shots = process.argv.includes('--shots') ? process.argv[process.argv.index
 let bad = 0, n = 0; const ok = (l, c, x) => { n++; if (!c) { bad++; console.log('FAIL', l, x ?? ''); } };
 const browser = await chromium.launch();
 for (const [file, key, person] of [['orna.html', 'orna_code', 'orna'], ['yaeli.html', 'yaeli_code', 'arik'], ['liz.html', 'liz_code', 'liz']]) for (const has of [false, true]) for (const width of [390, 1280]) {
-  const N = `${person} ${width}${has ? '' : ' no board'}`, ctx = await browser.newContext({ viewport: { width, height: 780 }, locale: 'he-IL' }), page = await ctx.newPage(), errors = [], acts = [], codes = new Set();
+  const N = `${person} ${width}${has ? '' : ' no board'}`, ctx = await browser.newContext({ viewport: { width, height: 780 }, locale: 'he-IL' }), page = await ctx.newPage(), errors = [], acts = [], kernels = [], codes = new Set();
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(([k]) => { localStorage.setItem(k, 'FR-TEST'); window.__said = [];
     Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, getVoices: () => [{ lang: 'he-IL' }], speak: (u) => window.__said.push(u.text) } });
@@ -20,7 +20,7 @@ for (const [file, key, person] of [['orna.html', 'orna_code', 'orna'], ['yaeli.h
     sheet: person === 'liz' ? null : { title: 'כותרת', asof: 'גבייה 1.1 07:01', lead: 'שורה', bars_title: 'כותרת עמודות', bars: [{ label: 'א', value: 11846 }], items_title: 'כותרת פריטים', items: [{ name: 'לקוח <b>', value: '5', note: 'הערה', ok: false }], next_title: 'כותרת המשך', next: ['ספק'] } };
   let fail = false;
   await page.route('**/functions/v1/**', async (route) => { codes.add(route.request().headers()['x-fresco-code']); const b = JSON.parse(route.request().postData() || '{}'); let status = 200, json = { ok: true };
-    if (b.action === 'kernel') json = { answer: 'תשובה' };
+    if (b.action === 'kernel') kernels.push(b.body), json = { answer: 'תשובה' };
     else if (b.day) { if (b.day.op !== 'get') acts.push(b.day); if (!has) json = { ok: true, day: null }; else if (fail) { status = 500; json = null; } else { if (b.day.op === 'answer') srv.answer = { text: b.day.text, option: true }; if (b.day.op === 'pick') srv.today = { topic: b.day.topic, result: null, note: '' }; json = srv; } }
     else if (b.action === 'chat_sync') json = { ok: true, conversation_id: 'c1', messages: [], accepted: 1 };
     await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(json) }); });
@@ -34,6 +34,7 @@ for (const [file, key, person] of [['orna.html', 'orna_code', 'orna'], ['yaeli.h
   fail = true; await page.click('.q button >> nth=0'); await page.waitForSelector('.say.bad'); ok(`${N}: a refused save is said`, !(await page.locator('.q [aria-pressed=true]').count()));
   fail = false; await page.click('.q button >> nth=0'); await page.waitForSelector('text=דוד יראה את התשובה');
   await page.click('details[name=tp][open] [data-d=pick]'); await page.waitForSelector('text=הנושא של היום'); ok(`${N}: picked`, acts.at(-1).op === 'pick' && acts.at(-1).topic === 'a');
+  if (person !== 'arik') { await page.click('[data-d=ask][data-i$=" "] >> nth=0'); ok(`${N}: an unfinished request waits for its ending`, /\s$/.test(await page.inputValue('#note')) && !kernels.length); await page.fill('#note', ''); }
   if (person === 'arik') {
     ok(`${N}: speech is first`, await page.evaluate(() => document.getElementById('dayBox').firstElementChild.classList.contains('talk')));
     await page.click('.talk'); await page.waitForSelector('text=/^תשובה$/'); ok(`${N}: answered aloud`, (await page.evaluate(() => window.__said)).includes('תשובה'));
@@ -43,4 +44,8 @@ for (const [file, key, person] of [['orna.html', 'orna_code', 'orna'], ['yaeli.h
   ok(`${N}: only this page's code is sent`, codes.size === 1 && codes.has('FR-TEST'));
   ok(`${N}: no sideways overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); ok(`${N} errors`, !errors.length, errors.join()); await ctx.close();
 }
+for (const f of ['lab.html', 'orna.html', 'yaeli.html', 'liz.html']) { /* the shared file did not load: the chat still works */
+  const page = await browser.newPage(); let got = 0; await page.addInitScript(() => ['lab', 'orna', 'yaeli', 'liz'].forEach((k) => localStorage.setItem(k + '_code', 'FR-TEST')));
+  await page.route('**/day.js', (r) => r.abort()); await page.route('**/functions/v1/**', (r) => { const b = JSON.parse(r.request().postData() || '{}'); if (b.action === 'kernel') got++; r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, answer: 'תשובה', conversation_id: 'c', messages: [], accepted: 1 }) }); });
+  await page.goto(`http://127.0.0.1:${http.address().port}/${f}`); await page.waitForTimeout(300); await page.fill('#note', 'שאלה'); await page.click('#send'); await page.waitForTimeout(300); ok(`${f}: without day.js the chat works`, got === 1); await page.close(); }
 await browser.close(); console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0);

@@ -73,5 +73,5 @@ document.getElementById('dayBox').addEventListener('click',async e=>{
  else if(k==='note')dayAct({op:'result',result:DAY.today.result,note:DAYNOTE},'day');
  else if(k==='chat')dayTab('chat');
  else if(k==='talk'){dayTab('chat');toggleMic();}
- else if(k==='ask'){if(/( ל|: )$/.test(i)||i.startsWith('תכיני'))dayAsk(i+(i.startsWith('תכיני')?' ':''));else send(i);}
+ else if(k==='ask'){if(/\s$/.test(i)||i.startsWith('תכיני'))dayAsk(i+(i.startsWith('תכיני')?' ':''));else send(i);}
 });
