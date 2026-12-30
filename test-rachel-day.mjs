@@ -5,7 +5,7 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http'; import { readFileSync } from 'node:fs';
-const http = createServer((q, r) => { if (q.url.endsWith('.png')) return r.end(readFileSync(new URL('./fresco-logo.png', import.meta.url))); r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(readFileSync(fileURLToPath(new URL('./lab.html', import.meta.url)))); }).listen(0);
+const http = createServer((q, r) => { if (q.url.endsWith('.png')) return r.end(readFileSync(new URL('./fresco-logo.png', import.meta.url))); for (const f of ['day.js', 'day.css']) if (q.url === '/' + f) { r.setHeader('content-type', f.endsWith('js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8'); return r.end(readFileSync(new URL('./' + f, import.meta.url))); } r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(readFileSync(fileURLToPath(new URL('./lab.html', import.meta.url)))); }).listen(0);
 const url = `http://127.0.0.1:${http.address().port}/lab.html`;
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
 let bad = 0, n = 0; const ok = (l, c, x) => { n++; if (!c) { bad++; console.log('FAIL', l, x ?? ''); } };

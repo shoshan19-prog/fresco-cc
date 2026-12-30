@@ -55,6 +55,7 @@ h1{font-size:18px;margin:0}
 /* the conversation is visible to management, and the page says so (David, 29.12: the private switch is gone - never used, and it stood above her work) */
 #visNote{margin:0;padding:0 2px max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:12.5px;text-align:center}
 </style>
+<link rel="stylesheet" href="day.css">
 </head>
 <body>
 
@@ -76,7 +77,10 @@ h1{font-size:18px;margin:0}
 
 <div id="app">
  <header><span class="orb"></span><div><h1>אמה · העוזרת של אורנה</h1>
-  <div class="sub" id="sub">אמה · מחוברת</div></div></header>
+  <div class="sub" id="sub">אמה · מחוברת</div></div><img id="frLogo" src="fresco-logo.png" alt="Fresco"></header>
+ <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">חזרה להיום שלי</button></div>
+ <section id="dayBox" aria-label="היום שלי"></section>
+ <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></svg>
  <main id="thread"><p class="empty">שאלי אותי על ספקים, אנשי קשר והזמנות בפריוריטי, בקשי ממני לנסח מייל, או תגידי "תזכירי לי…".</p>
  <div id="chips"><button data-q="מה פתוח אצלי היום?">מה פתוח אצלי</button><button data-q="האם כל הזמנות הרכש מהשבוע נקלטו בפריוריטי? מה לא נמצא?">הזמנות שנקלטו</button><button data-q="מה המייל והטלפון של הספק ">איש קשר בפריוריטי</button><button data-q="נסחי מייל באנגלית לספק ">מייל באנגלית לספק</button><button data-q="דוח סוף יום">דוח סוף יום</button><button data-q="דוח בוקר: הזמנות לקוח פתוחות מ-1.1.26, הזמנות רכש פתוחות מ-1.1.26 וגיול חובות של לקוחות בחריגה — מהגדול לקטן ולפי ימי איחור">דוח בוקר</button></div></main>
  <div id="attachBar"></div>
@@ -90,6 +94,8 @@ h1{font-size:18px;margin:0}
  <p id="visNote">זה כלי עבודה, והשיחות כאן גלויות להנהלה.</p>
 </div>
 
+<script>window.DAYCFG={code:'orna_code',asks:['מה פתוח אצלי היום?','מי באיחור בתשלום?','נסחי מייל באנגלית לספק ','מה המייל והטלפון של הספק ','דוח סוף יום']};</script>
+<script src="day.js"></script>
 <script>
 const API='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/lia?api=1';
 const CC='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/command-center?api=1';
@@ -129,7 +135,7 @@ async function login(){
 function boot(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='flex';
- restore();
+ restore().then(dayInit,dayInit);
 }
 /* the stored conversation comes back on every boot — the server's copy, not the tab's */
 async function restore(){
@@ -158,6 +164,7 @@ async function storeMine(text){
 }
 
 function bubble(role,text,meta){
+ if(DAY)dayTab('chat');   // anything said in the conversation is seen in the conversation
  const th=document.getElementById('thread');
  const e=th.querySelector('.empty');if(e)e.remove();
  const d=document.createElement('div');

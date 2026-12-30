@@ -1,0 +1,37 @@
+/* the shared progress sheet: comes from the server under her code, none of it is in this file */
+#dayBox .bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:4px 10px;align-items:center;margin-top:8px;line-height:1.25}#dayBox .bar i{height:20px;background:#2f5560;min-width:2px}#dayBox .bar b{font-size:18px}#dayBox .sheet h3{font-size:17px;margin:18px 0 0}#dayBox .it{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}#dayBox .it div{display:flex;justify-content:space-between;gap:12px;font-weight:700}#dayBox .sheet ol{margin:6px 0 0;padding-inline-start:1.3em}#dayBox .sheet li{margin-bottom:6px}
+/* HER DAY (David, 29.12): light, one question, one topic she picks. Only when the server has a board for this code; otherwise the page is the chat. */
+html.day{--bg:#fff;--card:#f3f3f1;--line:#d5d5d1;--txt:#151515;--dim:#5d5d5d;--acc:#c4161c;--accSoft:#ececea}
+#dayBox,#dayTabs{display:none}
+html.day.v-chat #dayTabs{display:flex;padding:4px 0 8px}
+html.day.v-day #dayBox{display:block;flex:1;overflow-y:auto;padding-bottom:16px;-webkit-overflow-scrolling:touch}
+html.day.v-day #thread{display:none}
+html.day #composer #clip,html.day #composer #send{background:var(--bg);color:var(--txt);border:1px solid var(--txt)}html.day #composer textarea{background:var(--bg);border-color:var(--txt)}
+#frLogo{display:none}html.day #frLogo{display:block;height:34px;width:auto;margin-inline-start:auto}
+html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{border-color:var(--line)}
+#dayTabs button{flex:1;min-height:44px;border:1px solid var(--txt);background:none;color:var(--txt);font:inherit;font-weight:600}
+#dayBox h2{font-size:20px;margin:22px 0 2px}#dayBox p{margin:0}#dayBox .dimt{color:var(--dim)}
+#dayBox button{font:inherit;color:inherit;cursor:pointer}
+#dayBox .q{border:2px solid var(--acc);padding:14px}#dayBox .q h2{margin:0;font-size:16px;color:var(--acc)}#dayBox .qt{font-size:21px;font-weight:700}
+#dayBox .op{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#dayBox .op button{border:1px solid var(--txt);background:none;padding:9px 14px;min-height:44px}
+#dayBox .op button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
+#dayBox details{border:1px solid var(--line);margin-top:10px;padding:0 14px}#dayBox details[open]{border-color:var(--txt);padding-bottom:14px}
+#dayBox summary{cursor:pointer;padding:13px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}#dayBox summary b{font-size:18px}
+#dayBox dl{margin:0}#dayBox dt{font-weight:700;margin-top:6px}#dayBox dd{margin:0}
+#dayBox .go{display:block;width:100%;min-height:48px;margin-top:14px;border:0;background:var(--acc);color:#fff;font-weight:700}
+#dayBox .tod{background:var(--card);padding:16px;margin-top:18px}/* the wall: the topic she picks is painted on, once, in a mineral shade; a finished day dries into it */
+#dayBox .wall{position:relative;isolation:isolate;padding:22px 18px;background:#e9e6df;color:#fff;overflow:hidden}
+#dayBox .wall::before{content:"";position:absolute;inset:-6px;z-index:-1;background:var(--mineral,#7a2a24) repeating-linear-gradient(3deg,rgba(255,255,255,.07) 0 2px,transparent 2px 7px,rgba(0,0,0,.05) 7px 9px,transparent 9px 14px);filter:url(#rough)}
+#dayBox .wall.paint::before{animation:roll 1.1s cubic-bezier(.3,.1,.2,1) both}
+@keyframes roll{0%{clip-path:inset(0 0 66% 100%)}33%{clip-path:inset(0 0 66% 0)}34%{clip-path:polygon(0 0,100% 0,100% 34%,0 34%)}66%{clip-path:polygon(0 0,100% 0,100% 67%,0 67%)}100%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+#dayBox .wall.paint>*{animation:rise .4s .7s both}@keyframes rise{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#dayBox .wall.paint::before,#dayBox .wall.paint>*{animation:none}}
+#dayBox .tod b{display:block;font-size:30px;line-height:1.15}
+#dayBox .lnk{border:0;background:none;text-decoration:underline;min-height:44px;padding:0}
+#dayBox .say{margin-top:10px;font-weight:600}#dayBox .say.bad{color:var(--acc)}
+#dayBox textarea{width:100%;min-height:70px;margin-top:12px;padding:12px;border:1px solid var(--txt);border-radius:0;font:inherit;font-size:16px;background:var(--bg);color:var(--txt)}
+#dayBox :focus-visible,#dayTabs :focus-visible{outline:3px solid #1b5fc4;outline-offset:2px}
+/* 30.12, Arik: speech first, so the button stands above everything */
+#dayBox .talk{margin:0 0 14px;min-height:72px;font-size:22px}
+html.day #composer #mic{background:var(--bg);color:var(--txt);border:1px solid var(--txt)}html.day #composer #mic.rec{background:var(--acc);color:#fff}
