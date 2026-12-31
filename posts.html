@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>פוסטים לאישור</title>
+<style>
+/* DAVID'S SIDE OF LIZ'S FEEDER (31.12): what waits for him, and nothing else. Opens with the code LIA already keeps on this device. */
+*{box-sizing:border-box}body{margin:0 auto;max-width:680px;padding:16px max(16px,env(safe-area-inset-left)) 40px;background:#fff;color:#151515;font:17px/1.5 -apple-system,'Segoe UI',Roboto,Heebo,Arial,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #151515;padding-bottom:12px}h1{font-size:26px;margin:0}header img{height:32px}
+article{margin-top:26px;border-bottom:1px solid #d5d5d1;padding-bottom:26px}h2{font-size:22px;margin:0}.d{color:#5d5d5d}.tx{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:18px}
+.ph{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.ph figure{margin:0;flex:none;width:44%}.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f3f3f1}figcaption{font-size:14px;color:#5d5d5d}
+button{font:inherit;min-height:48px;padding:10px 18px;border:1px solid #151515;background:none;color:inherit;margin:0 0 8px 8px}.r{background:#c4161c;border-color:#c4161c;color:#fff;font-weight:700}button:disabled{opacity:.5}
+textarea,input{width:100%;border:1px solid #151515;border-radius:0;padding:12px;font:inherit;margin:8px 0}a{color:inherit;overflow-wrap:anywhere}.bad{color:#c4161c;font-weight:700}:focus-visible{outline:3px solid #1b5fc4;outline-offset:2px}
+</style></head><body><header><h1>פוסטים לאישור</h1><img src="fresco-logo.png" alt="Fresco"></header><main id="m" aria-live="polite"><p>טוען…</p></main>
+<script>
+const CC='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/command-center?api=1',m=document.getElementById('m');let CODE='',L=[],ST={},BACK='',MSG='',NOTE='';
+try{CODE=localStorage.getItem('lia_code')||'';}catch(e){}
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function call(feed){const r=await fetch(CC,{method:'POST',headers:{'Content-Type':'application/json','x-fresco-code':CODE},body:JSON.stringify({action:'chat_sync',feed})});const j=await r.json().catch(()=>null);if(r.status===401)throw new Error('401');if(!j||!j.ok)throw new Error((j&&j.reason)||'לא נשמר. נסה שוב.');return j;}
+async function load(){if(!CODE)return login();try{const j=await call({op:'list'});if(!Array.isArray(j.items))return login('הקוד הזה לא מאשר פוסטים.');L=j.items;ST=j.stages;draw();}catch(e){e.message==='401'?login('הקוד לא מוכר.'):m.innerHTML='<p class="bad">אין חיבור. נסה שוב.</p>';}}
+function login(t){m.innerHTML='<form><p>'+esc(t||'הקוד שלך ב-LIA:')+'</p><input type="password" id="c" autocomplete="current-password" aria-label="קוד"><button class="r">כניסה</button></form>';m.querySelector('form').onsubmit=e=>{e.preventDefault();CODE=document.getElementById('c').value.trim();try{localStorage.setItem('lia_code',CODE);}catch(x){}load();};}
+function draw(){const w=L.filter(x=>x.state==='FOR_DAVID'&&x.post);
+ m.innerHTML=(MSG?'<p>'+esc(MSG)+'</p>':'')+(w.length?w.map(x=>'<article data-id="'+esc(x.id)+'"><h2>'+esc(x.private?'בית פרטי':x.address)+'</h2>'+(x.private?'<p class="d" style="margin:0">הכתובת והשמות לא מופיעים בפוסט.</p>':'')
+  +'<div class="ph">'+x.photos.map(p=>'<figure><img src="'+esc(p.url)+'" alt=""><figcaption>'+esc(ST[p.stage]||'')+'</figcaption></figure>').join('')+'</div><div class="tx">'+esc(x.post.text)+'</div>'
+  +'<div class="d">'+x.facts.map(f=>'<div>'+esc(f.label+': '+f.value+(f.source?' ('+f.source+')':''))+'</div>').join('')+x.people.filter(p=>p.tag).map(p=>'<div>לתייג: '+esc(p.name+' '+p.tag)+'</div>').join('')+x.post.sources.map(s=>'<div><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title||s.url)+'</a></div>').join('')+'</div>'
+  +(BACK===x.id?'<textarea aria-label="מה לתקן" placeholder="מה לתקן?" maxlength="400">'+esc(NOTE)+'</textarea><button class="r" data-a="send">להחזיר לליז</button><button data-a="x">ביטול</button>':'<p><button class="r" data-a="approve">מאשר</button><button data-a="back">להחזיר לתיקון</button></p>')+'</article>').join(''):'<p>אין כרגע פוסט שמחכה לך.</p>');}
+m.addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,el=b.closest('article'),x=L.find(i=>i.id===el.dataset.id);
+ if(a==='back'){BACK=x.id;draw();m.querySelector('textarea').focus();return;}if(a==='x'){BACK='';draw();return;}
+ const note=a==='send'?el.querySelector('textarea').value:'';NOTE=note;m.querySelectorAll('button').forEach(q=>q.disabled=true);
+ try{await call({op:'decide',id:x.id,value:a==='approve'?'approve':'back',note,saw:x.post.at});BACK='';NOTE='';MSG=a==='approve'?'אושר. ליז תפרסם.':'חזר לליז לתיקון.';}catch(err){MSG=err.message==='401'?'הקוד לא מוכר.':err.message;}
+ load();});
+load();
+</script></body></html>
