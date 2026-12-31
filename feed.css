@@ -1,0 +1,27 @@
+/* LIZ'S PHOTO FEEDER (31.12). Same light language as the day screen; the first thing on her page. */
+#feedBox{display:none}
+html.feed.v-day #feedBox{display:block;flex:1;overflow-y:auto;padding-bottom:16px;-webkit-overflow-scrolling:touch}
+html.feed.v-day #feedBox #dayBox{overflow:visible;padding:0;margin-top:34px;border-top:1px solid var(--txt);max-width:560px}
+#feedBox h2{font-size:20px;margin:0 0 8px}#feedBox h3{font-size:17px;margin:22px 0 4px}#feedBox p{margin:0}#feedBox .dimt{color:var(--dim)}
+#feedBox button{font:inherit;color:inherit;cursor:pointer}
+.fdrop{display:block;border:2px dashed var(--txt);padding:18px 14px;text-align:center;font-weight:700;cursor:pointer}.fdrop small{display:block;font-weight:400;font-size:14px;color:var(--dim)}.fdrop.on{background:var(--card);border-style:solid}
+.fdrop input{position:absolute;opacity:0;width:1px;height:1px}.fdrop:focus-within{outline:3px solid #1b5fc4;outline-offset:2px}
+.fst{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.fst button,.fbt button,.fopt button{border:1px solid var(--txt);background:none;min-height:44px;padding:8px 13px}#feedBox .fst button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
+.fg{display:block;width:100%;text-align:start;border:0;border-top:1px solid var(--line);background:none;padding:12px 0}.fg[aria-current=true]{border-top:3px solid var(--txt);padding-top:10px}.fg b,.fg em{display:block;font-style:normal}.fg em{color:var(--dim);font-weight:700}.fg em.need{color:var(--acc)}.fg em.ok{color:#2f5560}
+.fth{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.fth img,.fstage img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--card)}
+.faddr{display:flex;gap:8px}#feedBox input[type=text]{flex:1;min-width:0;width:100%;border:1px solid var(--txt);border-radius:0;background:var(--bg);color:var(--txt);padding:10px 12px;font:inherit;font-size:16px;min-height:44px}#feedBox .faddr input[type=text]{border:2px solid var(--acc);font-size:20px;font-weight:700;min-height:52px}
+#feedBox .red{background:var(--acc);border:0;color:#fff;font-weight:700;padding:10px 20px;min-height:48px}
+.fpriv{display:flex;align-items:center;gap:8px;min-height:44px}.fpriv input{width:20px;height:20px;accent-color:var(--acc)}
+.fline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.fstage{border-top:3px solid var(--line);padding-top:6px;min-width:0}.fstage.has{border-color:var(--txt)}.fstage b{display:block;font-size:15px}.fstage button{display:block;width:100%;padding:0;border:0;background:none;margin-top:5px}
+.ffact{display:grid;grid-template-columns:8em minmax(0,1fr);gap:2px 12px;border-bottom:1px solid var(--line);padding:9px 0}.ffact b{font-weight:700}.ffact span{overflow-wrap:anywhere}.ffact small{grid-column:2;color:var(--dim);font-size:13.5px}
+.fper{border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:6px}
+.fpost{background:var(--card);padding:16px;margin-top:22px}.fpost .tx{white-space:pre-wrap;overflow-wrap:anywhere}.fpost a{color:inherit;overflow-wrap:anywhere}#feedBox textarea{width:100%;min-height:190px;border:1px solid var(--txt);border-radius:0;padding:12px;font:inherit;font-size:16px;background:var(--bg);color:var(--txt)}
+.fbt,.fopt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.fopt button{text-align:start}
+#feedBox .say{margin-top:10px;font-weight:600;min-height:1.4em}#feedBox .say.bad{color:var(--acc)}
+.fmiss{list-style:none;margin:4px 0 0;padding:0}.fmiss li{border-top:1px solid var(--line);padding:8px 0}.fmiss b{display:block}
+#feedBox .lnk{border:0;background:none;text-decoration:underline;padding:10px 0;min-height:44px;color:inherit;display:inline-block}
+#fbig{border:0;padding:0;background:#fff;color:#151515;max-width:min(94vw,900px)}#fbig::backdrop{background:rgba(0,0,0,.75)}#fbig img{display:block;max-width:100%;max-height:70vh;margin:auto}#fbig div{padding:12px}#fbig button{font:inherit;border:1px solid #151515;background:none;min-height:44px;padding:8px 13px;margin-inline-end:6px;color:inherit}#fbig button[aria-pressed=true]{background:#151515;color:#fff}
+#feedBox :focus-visible{outline:3px solid #1b5fc4;outline-offset:2px}
+@media(min-width:900px){html.feed #app{max-width:1180px;padding:16px 28px}html.feed.v-chat #thread,html.feed #composer{max-width:900px;width:100%;margin-inline:auto}
+ .fcols{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;align-items:start}.fth{grid-template-columns:repeat(3,1fr)}.fside>div+div{margin-top:30px}.fpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:5px}}
+@media(max-width:899px){.fcols{display:flex;flex-direction:column;gap:24px}.fside,.fmain{width:100%}.fside{display:contents}.fnew{order:1}.fmain{order:2}.flist{order:3}.fmissing{order:4}.fmain:empty{display:none}}

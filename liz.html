@@ -56,6 +56,7 @@ h1{font-size:18px;margin:0}
 #visNote{margin:0;padding:0 2px max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:12.5px;text-align:center}
 </style>
 <link rel="stylesheet" href="day.css">
+<link rel="stylesheet" href="feed.css">
 </head>
 <body>
 
@@ -72,7 +73,7 @@ h1{font-size:18px;margin:0}
 <div id="app">
  <header><span class="orb"></span><div><h1>עוזרת השיווק של ליז</h1>
   <div class="sub" id="sub">מחוברת</div></div><img id="frLogo" src="fresco-logo.png" alt="Fresco"></header>
- <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">חזרה להיום שלי</button></div>
+ <div id="dayTabs"><button type="button" id="tabDay" onclick="dayTab('day')">חזרה לתמונות ולהיום שלי</button></div>
  <section id="dayBox" aria-label="היום שלי"></section>
  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035 .09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></svg>
  <main id="thread"><p class="empty">שאלי אותי על פרויקט, תמונות, אדריכל או מכרז, או בקשי טיוטה לפוסט.</p>
@@ -90,6 +91,7 @@ h1{font-size:18px;margin:0}
 
 <script>window.DAYCFG={code:'liz_code',asks:['נסחי טיוטה לפוסט על הפרויקט ','מה ידוע לנו על המשרד של האדריכל ','מה סיפקנו לפרויקט ']};</script>
 <script src="day.js"></script>
+<script src="feed.js"></script>
 <script>
 const API='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/lia?api=1';
 const CC='https://bkgukulvjfvkubvuvwwz.supabase.co/functions/v1/command-center?api=1';
@@ -129,7 +131,7 @@ async function login(){
 function boot(){
  document.getElementById('login').style.display='none';
  document.getElementById('app').style.display='flex';
- const day=()=>{if(typeof dayInit==='function')dayInit();};restore().then(day,day);
+ const day=async()=>{if(typeof dayInit==='function')await dayInit();if(typeof feedInit==='function')await feedInit();};restore().then(day,day);
 }
 /* the stored conversation comes back on every boot — the server's copy, not the tab's */
 async function restore(){
@@ -158,7 +160,7 @@ async function storeMine(text){
 }
 
 function bubble(role,text,meta){
- if(typeof DAY!=='undefined'&&DAY)dayTab('chat');   // anything said in the conversation is seen in the conversation
+ if(document.documentElement.classList.contains('day'))dayTab('chat');   // anything said in the conversation is seen in the conversation
  const th=document.getElementById('thread');
  const e=th.querySelector('.empty');if(e)e.remove();
  const d=document.createElement('div');
