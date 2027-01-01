@@ -31,7 +31,7 @@ for (const [file, key] of [['lab.html', 'lab_code'], ['orna.html', 'orna_code'],
   await page.addInitScript((k) => localStorage.setItem(k, 'FR-TEST'), key);
   await page.goto(url(file));
   await page.waitForSelector('#app', { state: 'visible', timeout: 5000 });
-  ok(`${file} A: the page says the conversation is visible to management, and has no private switch (David, 29.12)`, /גלויות להנהלה/.test(await page.textContent('#visNote')) && await page.isVisible('#visNote') && await page.locator('#privBtn, #privBar').count() === 0);
+  ok(`${file} A: no line about visibility (David, 1.1: he told the staff himself), and no private switch`, !/גלויות להנהלה/.test(await page.textContent('body')) && await page.locator('#visNote, #privBtn, #privBar').count() === 0);
   ok(`${file} A: nothing asks the server to mark it private`, srv.sets.length === 0);
   ok(`${file} F: no sideways overflow on a phone`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(`${file}: no page errors`, errors.length === 0, errors.join(' | '));
