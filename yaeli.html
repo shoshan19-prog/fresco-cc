@@ -41,7 +41,7 @@ h1{font-size:18px;margin:0}
 @keyframes micPulse{0%,100%{opacity:1}50%{opacity:.55}}
 .empty{color:var(--dim);text-align:center;margin-top:24px;font-size:13.5px}
 /* the conversation is visible to management, and the page says so (David, 29.12: the private switch is gone - never used, and it stood above her work) */
-#visNote{margin:0;padding:0 2px max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:12.5px;text-align:center}
+#composer{margin-bottom:max(8px,env(safe-area-inset-bottom))}
 </style>
 <link rel="stylesheet" href="day.css">
 </head>
@@ -72,7 +72,6 @@ h1{font-size:18px;margin:0}
   <button id="mic" onclick="toggleMic()" title="לדבר עם יעלי">🎤</button>
   <button id="send" onclick="send()">שלח</button>
  </footer>
- <p id="visNote">זה כלי עבודה, והשיחות כאן גלויות להנהלה.</p>
 </div>
 
 <script>window.DAYCFG={code:'yaeli_code',m:true,talk:'לדבר עם יעלי',asks:['מה סופק השבוע?','אילו הזמנות פתוחות?','מה מגיע מספקים השבוע?']};</script>
