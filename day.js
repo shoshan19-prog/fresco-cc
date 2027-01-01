@@ -55,7 +55,7 @@ function dayDraw(){
     +'</dl><button type="button" class="go" data-d="pick" data-i="'+esc(t.id)+'">זה הנושא שלי היום</button></details>').join('')+daySay('pick');}
  if(d.sheet)h+=daySheet(d.sheet,!d.topics.length);
  const on=cur?' ל'+cur.name:'';
- h+='<h2>לבקש מהעוזרת</h2><div class="op">'+DC.asks.map(x=>x.replace('{on}',on)).map(x=>'<button type="button" data-d="ask" data-i="'+esc(x)+'">'+esc(x.replace(/( ל|: )$/,''))+'</button>').join('')+'</div><button type="button" class="lnk" data-d="chat">לשיחות הקודמות עם העוזרת</button>';
+ h+='<h2>לבקש מהעוזרת</h2><div class="op">'+(d.asks||DC.asks.map(x=>({text:x.replace('{on}',on).replace(/( ל|: )$/,''),fill:x}))).map(x=>x.url?'<a class="opa" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.text)+'</a>':'<button type="button" data-d="ask" data-i="'+esc(x.fill.replace('{on}',on))+'">'+esc(x.text)+'</button>').join('')+'</div><button type="button" class="lnk" data-d="chat">לשיחות הקודמות עם העוזרת</button>';
  box.innerHTML=h;box.scrollTop=top;DAYPAINT=false;
 }
 document.getElementById('dayBox').addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('.sheet'))SHEETOPEN=e.target.open;},true);
