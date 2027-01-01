@@ -15,6 +15,7 @@ html.day .orb{display:none}html.day h1{font-size:24px}html.day .me .bubble{borde
 #dayBox .q{border:2px solid var(--acc);padding:14px}#dayBox .q h2{margin:0;font-size:16px;color:var(--acc)}#dayBox .qt{font-size:21px;font-weight:700}
 #dayBox .op{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #dayBox .op button{border:1px solid var(--txt);background:none;padding:9px 14px;min-height:44px}
+#dayBox .op .opa{display:inline-flex;align-items:center;border:1px solid var(--txt);padding:9px 14px;min-height:44px;color:inherit;text-decoration:none;font-weight:700}
 #dayBox .op button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
 #dayBox details{border:1px solid var(--line);margin-top:10px;padding:0 14px}#dayBox details[open]{border-color:var(--txt);padding-bottom:14px}
 #dayBox summary{cursor:pointer;padding:13px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}#dayBox summary b{font-size:18px}

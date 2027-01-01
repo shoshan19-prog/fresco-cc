@@ -44,6 +44,12 @@ for (const [file, key, person] of [['orna.html', 'orna_code', 'orna'], ['yaeli.h
   ok(`${N}: only this page's code is sent`, codes.size === 1 && codes.has('FR-TEST'));
   ok(`${N}: no sideways overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); ok(`${N} errors`, !errors.length, errors.join()); await ctx.close();
 }
+{ /* her own buttons (1.1.2027): the server's list replaces the page's, words wait for their ending, the door to MATRIYA is a link, text is never markup */
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 } }); let asked = 0; await page.addInitScript(() => localStorage.setItem('lab_code', 'FR-TEST'));
+  await page.route('**/functions/v1/**', (r) => { const b = JSON.parse(r.request().postData() || '{}'); if (b.action === 'kernel') asked++; r.fulfill({ contentType: 'application/json', body: JSON.stringify(b.day ? { ok: true, question: null, answer: null, sheet: null, topics: [{ id: 'a', name: 'R4', state: '', why: '', stuck: '', step: '' }], today: { topic: 'a', result: null, note: '' }, asks: [{ text: 'מומחה לכימיה', fill: 'שאלה למומחה לכימיה{on}: ', url: '' }, { text: 'למטריה <b>', fill: '', url: 'https://matriya-workspace.vercel.app/' }] } : { ok: true, answer: 'x', conversation_id: 'c', messages: [], accepted: 1 }) }); });
+  await page.goto(`http://127.0.0.1:${http.address().port}/lab.html`); await page.waitForSelector('.opa');
+  ok('lab: only the server\'s buttons', await page.locator('[data-d=ask]').count() === 1 && await page.getAttribute('.opa', 'href') === 'https://matriya-workspace.vercel.app/' && !(await page.locator('.opa b').count()));
+  await page.click('[data-d=ask]'); ok('lab: the chemistry question waits for its ending, with the topic of the day', await page.inputValue('#note') === 'שאלה למומחה לכימיה לR4: ' && !asked, await page.inputValue('#note')); await page.close(); }
 for (const f of ['lab.html', 'orna.html', 'yaeli.html', 'liz.html']) { /* the shared file did not load: the chat still works */
   const page = await browser.newPage(); let got = 0; await page.addInitScript(() => ['lab', 'orna', 'yaeli', 'liz'].forEach((k) => localStorage.setItem(k + '_code', 'FR-TEST')));
   await page.route('**/day.js', (r) => r.abort()); await page.route('**/functions/v1/**', (r) => { const b = JSON.parse(r.request().postData() || '{}'); if (b.action === 'kernel') got++; r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, answer: 'תשובה', conversation_id: 'c', messages: [], accepted: 1 }) }); });
